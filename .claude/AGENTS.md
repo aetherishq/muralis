@@ -44,7 +44,7 @@ Toujours identifier les écrans par leur **device path** (via `IDesktopWallpaper
 
 **Mode unifié** : `AppConfig.Unified` + `AppConfig.UnifiedConfig` appliquent une même `ScreenConfig` à tous les écrans (c'est aussi le seul mode où `span` a un sens). `Unified = false` : chaque écran a son entrée dans `AppConfig.Screens`.
 
-La config est versionnée (`AppConfig.Version`) ; `ConfigMigrations.Apply` tourne au démarrage avant toute lecture par les services/ViewModels — toute évolution de schéma passe par une migration, jamais par un breaking change silencieux.
+La config est versionnée (`AppConfig.Version`, schéma courant = `AppConfig.CurrentVersion`, **3** à ce jour) ; `ConfigMigrations.Apply` tourne au démarrage avant toute lecture par les services/ViewModels — toute évolution de schéma passe par une migration, jamais par un breaking change silencieux.
 
 ### Interop natif — API Windows à utiliser en priorité
 
@@ -78,13 +78,13 @@ Chaque source a un `SourceKind` : `Random` (chaque requête → image différent
 Implémentation générique config-driven pour toute source qui renvoie du JSON avec une URL d'image dedans (évite de coder une classe par source). **Exception assumée (V1.2) : Wallhaven** — formulaire typé (`WallhavenSourceOptions` : tags stricts `+tag`, catégories, purity, adaptation auto à l'écran destinataire via `atleast`/`ratios` calculés à la requête), URL construite par `WallhavenUrlBuilder`, et récupération d'une **page de 24 résultats** piochée localement (cache mémoire par couple source/écran, ~1 h) pour respecter le quota API (~45 req/min) :
 
 ```csharp
+// Les champs (Name, RequestUrl, ImageUrlJsonPath, ApiKeyHeader, ApiKey) vivent dans
+// WallpaperSourceConfig (persistée) ; la source n'en est qu'une vue exécutable.
 public class HttpJsonSource : IWallpaperSource
 {
-    public string Name { get; init; }
-    public string RequestUrl { get; init; }
-    public string ImageUrlJsonPath { get; init; }
-    public string ApiKeyHeader { get; init; }
-    public string ApiKey { get; init; }
+    public HttpJsonSource(HttpClient http, WallpaperSourceConfig config, string? apiKey = null);
+    public string Name { get; }
+    public Task<Uri> GetImageUrlAsync(CancellationToken ct);
 }
 ```
 
@@ -131,6 +131,20 @@ La checkbox "Start when Windows starts" dans les settings doit lire son état de
 
 - **`ImageSaveService`** — « Enregistrer le fond actuel » (tray ou sélecteur de moniteur) : copie l'image web affichée, avec son nom de fichier d'origine, vers `AppConfig.SaveDirectory` (null/vide = `Images\Muralis`).
 - **`CacheMaintenanceService`** — entretien des caches d'images dans `%LocalAppData%\Muralis` : nettoyage des reliquats d'anciennes versions + plafonnement au démarrage, puis passe de plafond throttlée après chaque pose de fond (abonnée à `SlideshowService.WallpaperApplied`).
+
+### Robustesse runtime (V1.2.3 → V1.3)
+
+- **Config** (`ConfigService`) : écriture atomique avec copie `config.json.bak` ; un fichier illisible est mis de côté en `config.corrupt-<date>.json`, jamais écrasé ; une config d'une version de schéma **supérieure** à `CurrentVersion` (downgrade) n'est jamais réécrite.
+- **Journal** (`Log`, statique) : `%LocalAppData%\Muralis\logs\muralis.log`, initialisé en premier dans `App.OnStartup` avec les gestionnaires d'exceptions globaux. Tout échec de fetch/pose y est tracé.
+- **Plein écran** (#41) : `AppConfig.PauseDuringFullscreen` (vrai par défaut) + `FullscreenDetector` — les poses prévues attendent la sortie du plein écran (jeu, vidéo, présentation) ; les poses multi-écrans sont regroupées (`PoseBatcher`, `IDesktopBackend.ApplyPoses`).
+- **Dock/undock** (#42) : changements d'écrans pris à chaud (debounce 2 s dans `App`). `ScreenMatcher` reprend la config d'un écran vu par un autre port via son identifiant matériel EDID ; un écran réellement inconnu branché en cours de session reçoit le fond Windows par défaut.
+- **Intervalle de diaporama** : borné par `ScreenConfig.MinSlideshowInterval` (5 s) et `MaxSlideshowInterval` (24 j) — toute UI de saisie doit respecter ces bornes.
+
+## Fichiers de pilotage (`.claude/`)
+
+- `DESIGN.md` — règles visuelles (voir ci-dessous).
+- `review.md` — revue de code du 2026-11-17 ; tous les constats sont soldés (tableau de suivi en tête). Référence historique : ne pas re-signaler ces points.
+- `plan-signpath.md` — plan de signature de code, **gelé** (voir Build & packaging).
 
 ## Design de l'UI
 
@@ -184,5 +198,7 @@ Vérifier après réouverture du terminal : `dotnet --version` (doit afficher du
 - Installeur : script Inno Setup dans `/installer`, embarque le binaire self-contained.
   - `PrivilegesRequiredOverridesAllowed=dialog` pour laisser le choix "pour tout le monde" (Program Files, admin) vs "pour moi seulement" (`{localappdata}\Programs`, pas d'admin) — constantes `{autopf}` / `{autoprograms}` / `{autostartmenu}` obligatoires dans le script, jamais `{pf}` en dur.
   - Config toujours dans `{localappdata}\Muralis\config.json`, quel que soit le mode d'install choisi.
-  - Crée le raccourci menu démarrer, propose la case "lancer au démarrage" via l'appel à `SetStartup(true)` au premier lancement post-install.
+  - Crée le raccourci menu démarrer et propose la tâche optionnelle « lancer au démarrage » : l'installeur écrit **lui-même** la valeur `HKCU\...\Run` (section `[Registry]`, tâche `startup`, même clé/valeur que `StartupService` — garder les deux alignés). La langue choisie dans l'installeur amorce `AppConfig.Language` au premier lancement (`HKCU\Software\Muralis\PreferredLanguage`).
+- **Release** : bumper la version aux **deux** endroits (`<Version>` de `src/Muralis/Muralis.csproj` et `MyAppVersion` de `installer/Muralis.iss`), puis pousser un tag `vX.Y.Z` → `.github/workflows/release.yml` vérifie tag = `MyAppVersion`, construit l'installeur et crée une release GitHub **draft** (à publier à la main, notes en anglais). Ensuite : manifeste winget dans `tools/winget/` (voir son README).
+- **CI** (`ci.yml`) : chaque PR et chaque push sur `main` — toute la solution sous Windows, `Muralis.Core.Tests` sous Linux. Un changement de doc seul ne demande ni bump ni tag.
 - **Signature de code** : releases **non signées** pour l'instant — candidature SignPath Foundation **refusée** (2026-08, projet jugé trop peu connu) ; assumé publiquement dans le README (section « A note on SmartScreen »). Le plan `.claude/plan-signpath.md` est gelé avec les pistes de relance (re-candidater avec plus de traction, ou certificat OV payant). Winget reste un canal valable sans signature. L'EV ne bypass plus SmartScreen (2024) : la réputation se construit avec les téléchargements et se transfère entre versions d'un même certificat.
