@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Implémentations Linux des abstractions de Muralis.Core. Premier bureau pris en
+       charge : KDE Plasma 6 (fond par écran via org.kde.PlasmaShell en D-Bus). Aucune
+       dépendance d'UI : l'app (Avalonia) viendra s'y brancher. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Muralis.Linux</RootNamespace>
+    <AssemblyName>Muralis.Linux</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Muralis.Core\Muralis.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Même version de SkiaSharp qu'Avalonia 12.2 (future UI) : une seule copie native. -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Muralis.Linux.Tests" />
+  </ItemGroup>
+
+</Project>

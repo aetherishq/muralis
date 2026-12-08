@@ -20,8 +20,9 @@ jobs:
       - name: Test
         run: dotnet test Muralis.slnx --configuration Release
 
-  # Le cœur doit rester multiplateforme : construit et testé sous Linux (#52).
-  core-linux:
+  # Tout ce qui se construit sous Linux (filtre de solution) : le cœur, qui doit rester
+  # multiplateforme (#52), et les implémentations Linux (bureau simulé, sans plasmashell).
+  linux:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,5 +31,5 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Test Muralis.Core
-        run: dotnet test tests/Muralis.Core.Tests/Muralis.Core.Tests.csproj --configuration Release
+      - name: Test
+        run: dotnet test Muralis.Linux.slnf --configuration Release

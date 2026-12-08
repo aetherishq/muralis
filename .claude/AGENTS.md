@@ -9,7 +9,7 @@ Muralis permet de configurer, écran par écran, un fond d'écran fixe, un slide
 
 ## Stack & décisions déjà tranchées (ne pas rediscuter sans raison forte)
 
-- **.NET 10 (LTS), WPF** (pas WinUI 3) — choisi pour : packaging simple en single-file self-contained, aucun runtime externe à déployer, modèle "app tray sans fenêtre principale" natif, gros corpus de doc/exemples. .NET 10 est LTS jusqu'en novembre 2028 ; .NET 8 (utilisé un temps dans les brouillons de ce projet) sort de support en novembre 2026, ne pas partir dessus. `TargetFramework` du `.csproj` : `net10.0-windows`.
+- **.NET 10 (LTS), WPF** (pas WinUI 3) — choisi pour : packaging simple en single-file self-contained, aucun runtime externe à déployer, modèle "app tray sans fenêtre principale" natif, gros corpus de doc/exemples. .NET 10 est LTS jusqu'en novembre 2028 ; .NET 8 (utilisé un temps dans les brouillons de ce projet) sort de support en novembre 2026, ne pas partir dessus. `TargetFramework` du `.csproj` : `net10.0-windows`. **Portage Linux en cours (depuis V1.3)** : l'UI Linux se fait en **Avalonia** ; le WPF reste l'app Windows jusqu'à parité (voir « Portage Linux »).
 - **WPF-UI** (lepoco/wpfui) pour le look Fluent (Mica, thèmes clair/sombre, contrôles style Windows 11) sans les contraintes MSIX/App SDK.
 - **H.NotifyIcon** pour l'icône de tray (fork maintenu de Hardcodet.NotifyIcon.Wpf).
 - **System.Text.Json** pour la config, stockée dans `%LocalAppData%\Muralis\config.json` — **Local, pas Roaming** : pas de sémantique de sync domaine nécessaire, et c'est aussi là que vivra le cache d'images de slideshow (fichiers potentiellement volumineux, jamais dans Roaming). LocalLow n'a pas lieu d'être ici : c'est réservé aux process à intégrité Windows réduite (sandbox type ancien IE Protected Mode), pas à une app WPF standard.
@@ -44,7 +44,7 @@ Toujours identifier les écrans par leur **device path** (via `IDesktopWallpaper
 
 **Mode unifié** : `AppConfig.Unified` + `AppConfig.UnifiedConfig` appliquent une même `ScreenConfig` à tous les écrans (c'est aussi le seul mode où `span` a un sens). `Unified = false` : chaque écran a son entrée dans `AppConfig.Screens`.
 
-La config est versionnée (`AppConfig.Version`) ; `ConfigMigrations.Apply` tourne au démarrage avant toute lecture par les services/ViewModels — toute évolution de schéma passe par une migration, jamais par un breaking change silencieux.
+La config est versionnée (`AppConfig.Version`, schéma courant = `AppConfig.CurrentVersion`, **3** à ce jour) ; `ConfigMigrations.Apply` tourne au démarrage avant toute lecture par les services/ViewModels — toute évolution de schéma passe par une migration, jamais par un breaking change silencieux.
 
 ### Interop natif — API Windows à utiliser en priorité
 
@@ -78,13 +78,13 @@ Chaque source a un `SourceKind` : `Random` (chaque requête → image différent
 Implémentation générique config-driven pour toute source qui renvoie du JSON avec une URL d'image dedans (évite de coder une classe par source). **Exception assumée (V1.2) : Wallhaven** — formulaire typé (`WallhavenSourceOptions` : tags stricts `+tag`, catégories, purity, adaptation auto à l'écran destinataire via `atleast`/`ratios` calculés à la requête), URL construite par `WallhavenUrlBuilder`, et récupération d'une **page de 24 résultats** piochée localement (cache mémoire par couple source/écran, ~1 h) pour respecter le quota API (~45 req/min) :
 
 ```csharp
+// Les champs (Name, RequestUrl, ImageUrlJsonPath, ApiKeyHeader, ApiKey) vivent dans
+// WallpaperSourceConfig (persistée) ; la source n'en est qu'une vue exécutable.
 public class HttpJsonSource : IWallpaperSource
 {
-    public string Name { get; init; }
-    public string RequestUrl { get; init; }
-    public string ImageUrlJsonPath { get; init; }
-    public string ApiKeyHeader { get; init; }
-    public string ApiKey { get; init; }
+    public HttpJsonSource(HttpClient http, WallpaperSourceConfig config, string? apiKey = null);
+    public string Name { get; }
+    public Task<Uri> GetImageUrlAsync(CancellationToken ct);
 }
 ```
 
@@ -132,6 +132,20 @@ La checkbox "Start when Windows starts" dans les settings doit lire son état de
 - **`ImageSaveService`** — « Enregistrer le fond actuel » (tray ou sélecteur de moniteur) : copie l'image web affichée, avec son nom de fichier d'origine, vers `AppConfig.SaveDirectory` (null/vide = `Images\Muralis`).
 - **`CacheMaintenanceService`** — entretien des caches d'images dans `%LocalAppData%\Muralis` : nettoyage des reliquats d'anciennes versions + plafonnement au démarrage, puis passe de plafond throttlée après chaque pose de fond (abonnée à `SlideshowService.WallpaperApplied`).
 
+### Robustesse runtime (V1.2.3 → V1.3)
+
+- **Config** (`ConfigService`) : écriture atomique avec copie `config.json.bak` ; un fichier illisible est mis de côté en `config.corrupt-<date>.json`, jamais écrasé ; une config d'une version de schéma **supérieure** à `CurrentVersion` (downgrade) n'est jamais réécrite.
+- **Journal** (`Log`, statique) : `%LocalAppData%\Muralis\logs\muralis.log`, initialisé en premier dans `App.OnStartup` avec les gestionnaires d'exceptions globaux. Tout échec de fetch/pose y est tracé.
+- **Plein écran** (#41) : `AppConfig.PauseDuringFullscreen` (vrai par défaut) + `FullscreenDetector` — les poses prévues attendent la sortie du plein écran (jeu, vidéo, présentation) ; les poses multi-écrans sont regroupées (`PoseBatcher`, `IDesktopBackend.ApplyPoses`).
+- **Dock/undock** (#42) : changements d'écrans pris à chaud (debounce 2 s dans `App`). `ScreenMatcher` reprend la config d'un écran vu par un autre port via son identifiant matériel EDID ; un écran réellement inconnu branché en cours de session reçoit le fond Windows par défaut.
+- **Intervalle de diaporama** : borné par `ScreenConfig.MinSlideshowInterval` (5 s) et `MaxSlideshowInterval` (24 j) — toute UI de saisie doit respecter ces bornes.
+
+## Fichiers de pilotage (`.claude/`)
+
+- `DESIGN.md` — règles visuelles (voir ci-dessous).
+- `review.md` — revue de code du 2026-11-17 ; tous les constats sont soldés (tableau de suivi en tête). Référence historique : ne pas re-signaler ces points.
+- `plan-signpath.md` — plan de signature de code, **gelé** (voir Build & packaging).
+
 ## Design de l'UI
 
 **Toute modification de XAML ou création de fenêtre/page doit respecter `.claude/DESIGN.md`** (règles Fluent 2 / WPF-UI : cards, espacements, typographie, patterns par page). Lire ce fichier avant tout travail visuel. En cas de pattern incertain, consulter les articles Microsoft Learn listés dans DESIGN.md via le MCP Microsoft Learn plutôt qu'improviser. Ne pas proposer de migration vers WinUI 3 : décision déjà tranchée (voir Stack), le niveau de finition visé est atteignable en WPF-UI.
@@ -141,7 +155,7 @@ La checkbox "Start when Windows starts" dans les settings doit lire son état de
 - MVVM (CommunityToolkit.Mvvm pour `[ObservableProperty]` / `[RelayCommand]`, pas de framework MVVM plus lourd).
 - Un `ScreenSettingsViewModel` par écran détecté, liste bindée dans la fenêtre de settings.
 - Toute couche réseau (fetch de source web) doit être async, annulable (`CancellationToken`), et ne jamais bloquer l'UI thread — le slideshow tourne via `TimeProvider` (`RecurringTimer`) dont les ticks sont postés sur le `SynchronizationContext` de l'UI ; la composition d'image tourne sur un thread STA dédié ; seul l'appel `IDesktopWallpaper` reste sur l'UI thread.
-- **Deux projets** (#52) : `src/Muralis.Core` (`net10.0`, **aucune dépendance Windows/WPF** — modèles, config, sources web, diaporama, cache, poses) et `src/Muralis` (app WPF : UI, et implémentations Windows des abstractions du cœur : `IDesktopBackend` → `WindowsDesktopBackend` (COM), `IImageComposer` → `WallpaperComposer` (WPF), `ISecretProtector` → `DpapiSecretProtector`). Le cœur ne produit aucun texte d'UI (ex. `FetchFailure` est traduit par l'app). Tout nouveau code sans dépendance Windows va dans le cœur ; la CI le construit et le teste sous Linux (`tests/Muralis.Core.Tests`), les tests WPF/Windows restent dans `tests/Muralis.Tests`.
+- **Projets** (#52) : `src/Muralis.Core` (`net10.0`, **aucune dépendance Windows/WPF** — modèles, config, sources web, diaporama, cache, poses) et `src/Muralis` (app WPF : UI, et implémentations Windows des abstractions du cœur : `IDesktopBackend` → `WindowsDesktopBackend` (COM), `IImageComposer` → `WallpaperComposer` (WPF), `ISecretProtector` → `DpapiSecretProtector`). Le cœur ne produit aucun texte d'UI (ex. `FetchFailure` est traduit par l'app). Tout nouveau code sans dépendance Windows va dans le cœur ; la CI le construit et le teste sous Linux (`tests/Muralis.Core.Tests`), les tests WPF/Windows restent dans `tests/Muralis.Tests`. S'y ajoute `src/Muralis.Linux` (`net10.0`, implémentations Linux, tests dans `tests/Muralis.Linux.Tests`) — voir « Portage Linux ».
 - Pas de dépendance à un framework DI lourd pour une V1 aussi petite — injection manuelle simple dans `App.xaml.cs` suffit.
 
 ## Localisation (depuis V1.1)
@@ -151,6 +165,22 @@ L'UI est multilingue : `src/Muralis/Resources/Strings.resx` (**anglais = langue 
 ## Documentation publique (depuis V1.2.1)
 
 Le repo a un `README.md` (anglais) avec captures (`assets/screenshots/`) et une licence **GPL-3.0** (`LICENSE`). **Toute feature visible utilisateur doit être reflétée dans README.md** (section Features, captures si le visuel change significativement). **Les notes de release GitHub sont rédigées en anglais** (cohérence avec le README ; l'installeur, lui, reste bilingue).
+
+## Portage Linux (en cours, depuis V1.3)
+
+Décisions tranchées (2026-12) — ne pas rediscuter sans raison forte :
+
+- **UI : Avalonia** (12.x), construite comme app **multiplateforme** dès le départ, pas comme « l'app Linux ». Le WPF reste l'app Windows livrée tant que l'app Avalonia n'est pas à parité ; la bascule de Windows sur Avalonia se décidera sur pièce (rendu Windows 11 à valider). Les ViewModels et `Strings.resx` migreront dans un projet partagé ; leur couplage WPF se limite aux dialogues fichier/dossier, aux miniatures et à un timer `Dispatcher`.
+- **Pas de mécanisme indépendant du bureau** : aucune API Linux commune ne pose un fond par écran (le portail XDG `org.freedesktop.portal.Wallpaper` ne prend qu'une image pour tous les écrans). L'indépendance est au niveau de l'architecture : un `IDesktopBackend` par bureau, choisi au lancement selon `XDG_CURRENT_DESKTOP`. Ordre : **KDE Plasma 6 d'abord**, GNOME ensuite (image unique « spanned » composée), portail XDG en repli (mode unifié seulement).
+- **`src/Muralis.Linux`** (`net10.0`, sans UI) :
+  - `KdeDesktopBackend` — `org.kde.PlasmaShell` en D-Bus (`setWallpaper` / `wallpaper` par écran, via `Tmds.DBus.Protocol`). Écrans énumérés par `kscreen-doctor -j`, rapprochés de l'index Plasma **par position** (l'index Plasma suit la priorité des écrans : jamais une clé).
+  - **Identité d'écran = EDID** (`/sys/class/drm/*/edid`), au format compris par `ScreenMatcher` : `DISPLAY#<modèle>#<série>` (suit l'écran quel que soit le port), `DISPLAY#<modèle>#<connecteur>` si l'EDID n'a pas de série ou en cas de doublon, `CONNECTOR#<connecteur>` sans EDID.
+  - `MonitorInfo.Bounds` : origine en coordonnées logiques du compositeur, **taille en pixels physiques** (un écran 1920×1080 à 110 % se compose en 1920×1080).
+  - `SkiaImageComposer` — même contrat et même rendu que le compositeur WPF ; la géométrie des modes est partagée dans le cœur (`WallpaperLayout`). SkiaSharp est **calé sur la version qu'embarque Avalonia** (3.119.4 pour Avalonia 12.2) : ne pas le monter seul.
+- **Écarts fonctionnels assumés sous Linux** :
+  - **Pas de span sur KDE** (pas d'équivalent natif) : le backend refuse la pose, l'UI masquera l'option. Non prioritaire ; le mode qui compte est **fit**.
+  - **Pas de pause en plein écran** : le gel qui la justifie est propre à Windows. L'app Linux ne passe pas de `shouldDefer` à `SlideshowService` et masque l'option ; `PauseDuringFullscreen` reste dans le schéma, ignoré.
+- **Reste à faire** : app Avalonia (tray, settings, démarrage auto via `~/.config/autostart`), `ISecretProtector` Linux, backends GNOME/portail, packaging. Piste de distribution : AppImage d'abord, Flatpak ensuite (son bac à sable bloque par défaut plasmashell et `kscreen-doctor` : permissions à déclarer) — **pas encore tranché**.
 
 ## Hors scope V1 (ne pas implémenter sans qu'on en discute)
 
@@ -165,7 +195,9 @@ Le repo a un `README.md` (anglais) avec captures (`assets/screenshots/`) et une 
 
 Les captures de validation visuelle sont déposées dans `%UserProfile%\Pictures\Screenshots` (éventuellement un sous-dossier par sujet, ex. `muralis\`). Quand l'utilisateur dit « screenshot 3 » / « capture 3 », cela désigne le fichier `3.png` le plus récent de ce dossier — pas besoin qu'il re-précise le chemin.
 
-Terminal Windows natif (PowerShell 7+ recommandé, `cmd.exe` fonctionne aussi) — **pas WSL**. WPF dépend d'API Win32/COM natives (`IDesktopWallpaper`, registre `HKCU`, rendu DirectX/PresentationCore) qui n'existent pas sous Linux ; même si `dotnet build` peut techniquement restaurer/compiler une cible `net10.0-windows` depuis WSL, l'app ne peut ni s'exécuter ni être testée dans cet environnement. Inno Setup est également un outil Windows natif.
+**App Windows (WPF)** : terminal Windows natif (PowerShell 7+ recommandé, `cmd.exe` fonctionne aussi) — **pas WSL** pour l'exécuter ou la tester. WPF dépend d'API Win32/COM natives (`IDesktopWallpaper`, registre `HKCU`, rendu DirectX/PresentationCore) qui n'existent pas sous Linux. Inno Setup est également un outil Windows natif.
+
+**Poste Linux** (Fedora : `sudo dnf install dotnet-sdk-10.0`) : `dotnet test Muralis.Linux.slnf` construit et teste tout ce qui tourne sous Linux (cœur + `Muralis.Linux`). L'app WPF et ses tests s'y **compilent** aussi, sans pouvoir s'exécuter : `dotnet build src/Muralis/Muralis.csproj -p:EnableWindowsTargeting=true` — à faire après toute modification du cœur, pour ne pas casser Windows à l'aveugle ; les tests Windows, eux, ne tournent qu'en CI. Tout nouveau projet constructible sous Linux s'ajoute à `Muralis.Linux.slnf`.
 
 ### Prérequis à installer avant de démarrer
 
@@ -184,5 +216,7 @@ Vérifier après réouverture du terminal : `dotnet --version` (doit afficher du
 - Installeur : script Inno Setup dans `/installer`, embarque le binaire self-contained.
   - `PrivilegesRequiredOverridesAllowed=dialog` pour laisser le choix "pour tout le monde" (Program Files, admin) vs "pour moi seulement" (`{localappdata}\Programs`, pas d'admin) — constantes `{autopf}` / `{autoprograms}` / `{autostartmenu}` obligatoires dans le script, jamais `{pf}` en dur.
   - Config toujours dans `{localappdata}\Muralis\config.json`, quel que soit le mode d'install choisi.
-  - Crée le raccourci menu démarrer, propose la case "lancer au démarrage" via l'appel à `SetStartup(true)` au premier lancement post-install.
+  - Crée le raccourci menu démarrer et propose la tâche optionnelle « lancer au démarrage » : l'installeur écrit **lui-même** la valeur `HKCU\...\Run` (section `[Registry]`, tâche `startup`, même clé/valeur que `StartupService` — garder les deux alignés). La langue choisie dans l'installeur amorce `AppConfig.Language` au premier lancement (`HKCU\Software\Muralis\PreferredLanguage`).
+- **Release** : bumper la version aux **deux** endroits (`<Version>` de `src/Muralis/Muralis.csproj` et `MyAppVersion` de `installer/Muralis.iss`), puis pousser un tag `vX.Y.Z` → `.github/workflows/release.yml` vérifie tag = `MyAppVersion`, construit l'installeur et crée une release GitHub **draft** (à publier à la main, notes en anglais). Ensuite : manifeste winget dans `tools/winget/` (voir son README).
+- **CI** (`ci.yml`) : chaque PR et chaque push sur `main` — toute la solution sous Windows, `Muralis.Core.Tests` sous Linux. Un changement de doc seul ne demande ni bump ni tag.
 - **Signature de code** : releases **non signées** pour l'instant — candidature SignPath Foundation **refusée** (2026-08, projet jugé trop peu connu) ; assumé publiquement dans le README (section « A note on SmartScreen »). Le plan `.claude/plan-signpath.md` est gelé avec les pistes de relance (re-candidater avec plus de traction, ou certificat OV payant). Winget reste un canal valable sans signature. L'EV ne bypass plus SmartScreen (2024) : la réputation se construit avec les téléchargements et se transfère entre versions d'un même certificat.
