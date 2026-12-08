@@ -21,6 +21,7 @@
     <InternalsVisibleTo Include="Muralis" />
     <InternalsVisibleTo Include="Muralis.Tests" />
     <InternalsVisibleTo Include="Muralis.Core.Tests" />
+    <InternalsVisibleTo Include="Muralis.Linux.Tests" />
   </ItemGroup>
 
 </Project>
