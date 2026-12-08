@@ -1,0 +1,11 @@
+{
+  "solution": {
+    "path": "Muralis.slnx",
+    "projects": [
+      "src/Muralis.Core/Muralis.Core.csproj",
+      "src/Muralis.Linux/Muralis.Linux.csproj",
+      "tests/Muralis.Core.Tests/Muralis.Core.Tests.csproj",
+      "tests/Muralis.Linux.Tests/Muralis.Linux.Tests.csproj"
+    ]
+  }
+}
