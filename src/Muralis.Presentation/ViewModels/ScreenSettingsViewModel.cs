@@ -1,10 +1,6 @@
 using System.Collections.ObjectModel;
-using System.IO;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Win32;
 using Muralis.Models;
 using Muralis.Resources;
 using Muralis.Services;
@@ -45,6 +41,8 @@ public partial class ScreenSettingsViewModel : ObservableObject
     private const double ThumbnailCellBoxHeight = 72;
 
     private readonly MonitorInfo? _monitor;
+    private readonly IFileDialogs _dialogs;
+    private readonly IThumbnailLoader _thumbnails;
 
     /// <summary>Cible = un moniteur précis (config séparée par écran).</summary>
     public ScreenSettingsViewModel(
@@ -52,9 +50,13 @@ public partial class ScreenSettingsViewModel : ObservableObject
         MonitorInfo monitor,
         ScreenConfig config,
         ObservableCollection<SourceOption> sourceOptions,
-        ObservableCollection<SourceOption> fixedSourceOptions)
+        ObservableCollection<SourceOption> fixedSourceOptions,
+        IFileDialogs dialogs,
+        IThumbnailLoader thumbnails)
     {
         _monitor = monitor;
+        _dialogs = dialogs;
+        _thumbnails = thumbnails;
         Number = index;
         DisplayLabel = string.Format(Strings.Screen_LabelFormat, index);
         ResolutionLabel = monitor.ResolutionLabel;
@@ -72,9 +74,13 @@ public partial class ScreenSettingsViewModel : ObservableObject
     public ScreenSettingsViewModel(
         ScreenConfig config,
         ObservableCollection<SourceOption> sourceOptions,
-        ObservableCollection<SourceOption> fixedSourceOptions)
+        ObservableCollection<SourceOption> fixedSourceOptions,
+        IFileDialogs dialogs,
+        IThumbnailLoader thumbnails)
     {
         _monitor = null;
+        _dialogs = dialogs;
+        _thumbnails = thumbnails;
         Number = 0;
         DisplayLabel = Strings.Screen_AllScreens;
         ResolutionLabel = Strings.Screen_AllScreensDesc;
@@ -128,9 +134,10 @@ public partial class ScreenSettingsViewModel : ObservableObject
 
     public double ThumbnailCellHeight { get; private set; }
 
-    /// <summary>Miniature du fond actuellement appliqué sur ce moniteur (affichée dans le sélecteur).</summary>
+    /// <summary>Miniature du fond actuellement appliqué sur ce moniteur (affichée dans le
+    /// sélecteur). Image de la plateforme, produite par <see cref="IThumbnailLoader"/>.</summary>
     [ObservableProperty]
-    private ImageSource? currentWallpaper;
+    private object? currentWallpaper;
 
     /// <summary>Vrai quand cet écran affiche une image web enregistrable : le bouton
     /// télécharger apparaît au survol de sa miniature. Alimenté par
@@ -279,7 +286,7 @@ public partial class ScreenSettingsViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowSlideshowPreview))]
-    private IReadOnlyList<ImageSource> previewThumbnails = [];
+    private IReadOnlyList<object> previewThumbnails = [];
 
     public bool ShowSlideshowPreview => ShowSlideshow && IsLocalSource && PreviewThumbnails.Count > 0;
 
@@ -301,7 +308,8 @@ public partial class ScreenSettingsViewModel : ObservableObject
     }
 
     /// <summary>Charge en tâche de fond puis assigne sur le contexte appelant (UI thread
-    /// dans l'app). Les images sont gelées (<c>Freeze</c>), donc utilisables de partout.</summary>
+    /// dans l'app). Les images rendues par <see cref="IThumbnailLoader"/> sont utilisables
+    /// de partout (contrat de l'interface).</summary>
     private static async Task LoadOffUiThreadAsync<T>(Func<T> load, Action<T> assign)
     {
         T result;
@@ -318,29 +326,17 @@ public partial class ScreenSettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Browse()
+    private async Task Browse()
     {
-        var dialog = new OpenFileDialog
-        {
-            Title = string.Format(Strings.Dialog_ChooseImageFormat, DisplayLabel),
-            Filter = $"{Strings.Dialog_ImagesFilter}|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp|{Strings.Dialog_AllFilesFilter}|*.*",
-            CheckFileExists = true,
-        };
-
-        if (dialog.ShowDialog() == true)
-            ImagePath = dialog.FileName;
+        if (await _dialogs.PickImageFileAsync(string.Format(Strings.Dialog_ChooseImageFormat, DisplayLabel)) is { } file)
+            ImagePath = file;
     }
 
     [RelayCommand]
-    private void BrowseFolder()
+    private async Task BrowseFolder()
     {
-        var dialog = new OpenFolderDialog
-        {
-            Title = string.Format(Strings.Dialog_ChooseFolderFormat, DisplayLabel),
-        };
-
-        if (dialog.ShowDialog() == true)
-            FolderPath = dialog.FolderName;
+        if (await _dialogs.PickFolderAsync(string.Format(Strings.Dialog_ChooseFolderFormat, DisplayLabel)) is { } folder)
+            FolderPath = folder;
     }
 
     /// <summary>Projette l'état courant vers un <see cref="ScreenConfig"/> persistable.</summary>
@@ -413,21 +409,14 @@ public partial class ScreenSettingsViewModel : ObservableObject
         ThumbnailCellWidth = Math.Round(ThumbnailCellBoxHeight * aspectRatio);
     }
 
-    private static ImageSource? LoadThumbnail(string? path)
+    private object? LoadThumbnail(string? path)
     {
         if (string.IsNullOrEmpty(path) || !File.Exists(path))
             return null;
 
         try
         {
-            var bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.DecodePixelWidth = ThumbnailDecodeWidth;
-            bitmap.UriSource = new Uri(path, UriKind.Absolute);
-            bitmap.EndInit();
-            bitmap.Freeze();
-            return bitmap;
+            return _thumbnails.Load(path, ThumbnailDecodeWidth);
         }
         catch (Exception)
         {
@@ -435,7 +424,7 @@ public partial class ScreenSettingsViewModel : ObservableObject
         }
     }
 
-    private static IReadOnlyList<ImageSource> LoadFolderThumbnails(string? folder)
+    private IReadOnlyList<object> LoadFolderThumbnails(string? folder)
     {
         if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
             return [];
@@ -447,7 +436,7 @@ public partial class ScreenSettingsViewModel : ObservableObject
                 .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
                 .Take(8)
                 .Select(LoadThumbnail)
-                .OfType<ImageSource>()
+                .OfType<object>()
                 .ToArray();
         }
         catch (Exception)

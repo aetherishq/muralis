@@ -106,7 +106,7 @@ Une seule liste de presets, proposés dans l'UI "Ajouter une source" (catalogue 
 private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 private const string AppName = "Muralis";
 
-public static void SetStartup(bool enable)
+public void SetEnabled(bool enable) // IAutostart
 {
     using var key = Registry.CurrentUser.CreateSubKey(RunKey); // CreateSubKey, pas OpenSubKey (peut renvoyer null)
     if (enable)
@@ -123,7 +123,7 @@ public static void SetStartup(bool enable)
 }
 ```
 
-Implémentation de référence : `src/Muralis/Services/StartupService.cs`.
+Implémentation de référence : `src/Muralis/Services/StartupService.cs`, qui implémente `IAutostart` (projet `Muralis.Presentation`) : les ViewModels ne voient que l'interface.
 
 La checkbox "Start when Windows starts" dans les settings doit lire son état depuis le registre directement (`key.GetValue(AppName) != null`), jamais depuis une valeur miroir dans `config.json` — sinon désync possible si l'utilisateur modifie le registre à la main.
 
@@ -155,12 +155,13 @@ La checkbox "Start when Windows starts" dans les settings doit lire son état de
 - MVVM (CommunityToolkit.Mvvm pour `[ObservableProperty]` / `[RelayCommand]`, pas de framework MVVM plus lourd).
 - Un `ScreenSettingsViewModel` par écran détecté, liste bindée dans la fenêtre de settings.
 - Toute couche réseau (fetch de source web) doit être async, annulable (`CancellationToken`), et ne jamais bloquer l'UI thread — le slideshow tourne via `TimeProvider` (`RecurringTimer`) dont les ticks sont postés sur le `SynchronizationContext` de l'UI ; la composition d'image tourne sur un thread STA dédié ; seul l'appel `IDesktopWallpaper` reste sur l'UI thread.
-- **Projets** (#52) : `src/Muralis.Core` (`net10.0`, **aucune dépendance Windows/WPF** — modèles, config, sources web, diaporama, cache, poses) et `src/Muralis` (app WPF : UI, et implémentations Windows des abstractions du cœur : `IDesktopBackend` → `WindowsDesktopBackend` (COM), `IImageComposer` → `WallpaperComposer` (WPF), `ISecretProtector` → `DpapiSecretProtector`). Le cœur ne produit aucun texte d'UI (ex. `FetchFailure` est traduit par l'app). Tout nouveau code sans dépendance Windows va dans le cœur ; la CI le construit et le teste sous Linux (`tests/Muralis.Core.Tests`), les tests WPF/Windows restent dans `tests/Muralis.Tests`. S'y ajoute `src/Muralis.Linux` (`net10.0`, implémentations Linux, tests dans `tests/Muralis.Linux.Tests`) — voir « Portage Linux ».
+- **Projets** (#52) : `src/Muralis.Core` (`net10.0`, **aucune dépendance Windows/WPF** — modèles, config, sources web, diaporama, cache, poses) et `src/Muralis` (app WPF : UI, et implémentations Windows des abstractions du cœur : `IDesktopBackend` → `WindowsDesktopBackend` (COM), `IImageComposer` → `WallpaperComposer` (WPF), `ISecretProtector` → `DpapiSecretProtector`). Le cœur ne produit aucun texte d'UI (ex. `FetchFailure` est traduit par `FetchFailureText`, dans `Muralis.Presentation`). Tout nouveau code sans dépendance Windows va dans le cœur ; la CI le construit et le teste sous Linux (`tests/Muralis.Core.Tests`), les tests WPF/Windows restent dans `tests/Muralis.Tests`. S'y ajoutent `src/Muralis.Linux` (`net10.0`, implémentations Linux, tests dans `tests/Muralis.Linux.Tests`) — voir « Portage Linux » — et `src/Muralis.Presentation` (voir ci-dessous).
+- **Présentation partagée** : `src/Muralis.Presentation` (`net10.0`, sans dépendance d'UI) porte les ViewModels, `Strings.resx` et `FetchFailureText`, pour l'app WPF comme pour la future app Avalonia. Ce qui touche à la plateforme arrive par `Services/PlatformAbstractions.cs` : `IFileDialogs` (asynchrone, modèle imposé par Avalonia), `IThumbnailLoader` (miniatures décodées hors UI thread, typées `object` : l'image que la vue sait afficher, gelée sous WPF), `IAutostart` ; le thème et la langue passent par des callbacks fournis par l'app. Implémentations WPF : `WpfFileDialogs`, `WpfThumbnailLoader`, `StartupService`. Aucun `using System.Windows` dans ce projet ; ses tests tournent sous Linux (`tests/Muralis.Presentation.Tests`, plateforme simulée). Dans le XAML WPF, les namespaces `res`/`vm` portent `;assembly=Muralis.Presentation`.
 - Pas de dépendance à un framework DI lourd pour une V1 aussi petite — injection manuelle simple dans `App.xaml.cs` suffit.
 
 ## Localisation (depuis V1.1)
 
-L'UI est multilingue : `src/Muralis/Resources/Strings.resx` (**anglais = langue neutre**) + `Strings.fr.resx`. **Toute nouvelle chaîne visible passe par ces deux fichiers** — jamais de littéral UI en dur (XAML : `{x:Static res:Strings.Clé}` ; C# : `Strings.Clé` / `string.Format(Strings.CléFormat, …)`), puis régénérer l'accessor avec `tools\gen-strings.ps1`. La langue (`AppConfig.Language`, null = Windows) s'applique **avant** toute construction d'UI ; un changement à chaud reconstruit fenêtre + tray + ViewModels (`App.ApplyLanguage`). Ne jamais traduire les identités persistées : `SourceType` (« LocalFolder »), noms des sources/presets.
+L'UI est multilingue : `src/Muralis.Presentation/Resources/Strings.resx` (**anglais = langue neutre**) + `Strings.fr.resx`. **Toute nouvelle chaîne visible passe par ces deux fichiers** — jamais de littéral UI en dur (XAML : `{x:Static res:Strings.Clé}` ; C# : `Strings.Clé` / `string.Format(Strings.CléFormat, …)`), puis régénérer l'accessor avec `tools\gen-strings.ps1`. La langue (`AppConfig.Language`, null = Windows) s'applique **avant** toute construction d'UI ; un changement à chaud reconstruit fenêtre + tray + ViewModels (`App.ApplyLanguage`). Ne jamais traduire les identités persistées : `SourceType` (« LocalFolder »), noms des sources/presets.
 
 ## Documentation publique (depuis V1.2.1)
 
@@ -170,7 +171,7 @@ Le repo a un `README.md` (anglais) avec captures (`assets/screenshots/`) et une 
 
 Décisions tranchées (2026-12) — ne pas rediscuter sans raison forte :
 
-- **UI : Avalonia** (12.x), construite comme app **multiplateforme** dès le départ, pas comme « l'app Linux ». Le WPF reste l'app Windows livrée tant que l'app Avalonia n'est pas à parité ; la bascule de Windows sur Avalonia se décidera sur pièce (rendu Windows 11 à valider). Les ViewModels et `Strings.resx` migreront dans un projet partagé ; leur couplage WPF se limite aux dialogues fichier/dossier, aux miniatures et à un timer `Dispatcher`.
+- **UI : Avalonia** (12.x), construite comme app **multiplateforme** dès le départ, pas comme « l'app Linux ». Le WPF reste l'app Windows livrée tant que l'app Avalonia n'est pas à parité ; la bascule de Windows sur Avalonia se décidera sur pièce (rendu Windows 11 à valider). Les ViewModels et `Strings.resx` sont dans le projet partagé `Muralis.Presentation` (voir Conventions de code).
 - **Pas de mécanisme indépendant du bureau** : aucune API Linux commune ne pose un fond par écran (le portail XDG `org.freedesktop.portal.Wallpaper` ne prend qu'une image pour tous les écrans). L'indépendance est au niveau de l'architecture : un `IDesktopBackend` par bureau, choisi au lancement selon `XDG_CURRENT_DESKTOP`. Ordre : **KDE Plasma 6 d'abord**, GNOME ensuite (image unique « spanned » composée), portail XDG en repli (mode unifié seulement).
 - **`src/Muralis.Linux`** (`net10.0`, sans UI) :
   - `KdeDesktopBackend` — `org.kde.PlasmaShell` en D-Bus (`setWallpaper` / `wallpaper` par écran, via `Tmds.DBus.Protocol`). Écrans énumérés par `kscreen-doctor -j`, rapprochés de l'index Plasma **par position** (l'index Plasma suit la priorité des écrans : jamais une clé).
@@ -197,7 +198,7 @@ Les captures de validation visuelle sont déposées dans `%UserProfile%\Pictures
 
 **App Windows (WPF)** : terminal Windows natif (PowerShell 7+ recommandé, `cmd.exe` fonctionne aussi) — **pas WSL** pour l'exécuter ou la tester. WPF dépend d'API Win32/COM natives (`IDesktopWallpaper`, registre `HKCU`, rendu DirectX/PresentationCore) qui n'existent pas sous Linux. Inno Setup est également un outil Windows natif.
 
-**Poste Linux** (Fedora : `sudo dnf install dotnet-sdk-10.0`) : `dotnet test Muralis.Linux.slnf` construit et teste tout ce qui tourne sous Linux (cœur + `Muralis.Linux`). L'app WPF et ses tests s'y **compilent** aussi, sans pouvoir s'exécuter : `dotnet build src/Muralis/Muralis.csproj -p:EnableWindowsTargeting=true` — à faire après toute modification du cœur, pour ne pas casser Windows à l'aveugle ; les tests Windows, eux, ne tournent qu'en CI. Tout nouveau projet constructible sous Linux s'ajoute à `Muralis.Linux.slnf`.
+**Poste Linux** (Fedora : `sudo dnf install dotnet-sdk-10.0`) : `dotnet test Muralis.Linux.slnf` construit et teste tout ce qui tourne sous Linux (cœur, `Muralis.Linux`, `Muralis.Presentation`). L'app WPF et ses tests s'y **compilent** aussi, sans pouvoir s'exécuter : `dotnet build src/Muralis/Muralis.csproj -p:EnableWindowsTargeting=true` — à faire après toute modification du cœur ou de la présentation, pour ne pas casser Windows à l'aveugle ; les tests Windows, eux, ne tournent qu'en CI. Tout nouveau projet constructible sous Linux s'ajoute à `Muralis.Linux.slnf`.
 
 ### Prérequis à installer avant de démarrer
 
@@ -218,5 +219,5 @@ Vérifier après réouverture du terminal : `dotnet --version` (doit afficher du
   - Config toujours dans `{localappdata}\Muralis\config.json`, quel que soit le mode d'install choisi.
   - Crée le raccourci menu démarrer et propose la tâche optionnelle « lancer au démarrage » : l'installeur écrit **lui-même** la valeur `HKCU\...\Run` (section `[Registry]`, tâche `startup`, même clé/valeur que `StartupService` — garder les deux alignés). La langue choisie dans l'installeur amorce `AppConfig.Language` au premier lancement (`HKCU\Software\Muralis\PreferredLanguage`).
 - **Release** : bumper la version aux **deux** endroits (`<Version>` de `src/Muralis/Muralis.csproj` et `MyAppVersion` de `installer/Muralis.iss`), puis pousser un tag `vX.Y.Z` → `.github/workflows/release.yml` vérifie tag = `MyAppVersion`, construit l'installeur et crée une release GitHub **draft** (à publier à la main, notes en anglais). Ensuite : manifeste winget dans `tools/winget/` (voir son README).
-- **CI** (`ci.yml`) : chaque PR et chaque push sur `main` — toute la solution sous Windows, `Muralis.Core.Tests` sous Linux. Un changement de doc seul ne demande ni bump ni tag.
+- **CI** (`ci.yml`) : chaque PR et chaque push sur `main` — toute la solution sous Windows, `Muralis.Linux.slnf` sous Linux. Un changement de doc seul ne demande ni bump ni tag.
 - **Signature de code** : releases **non signées** pour l'instant — candidature SignPath Foundation **refusée** (2026-08, projet jugé trop peu connu) ; assumé publiquement dans le README (section « A note on SmartScreen »). Le plan `.claude/plan-signpath.md` est gelé avec les pistes de relance (re-candidater avec plus de traction, ou certificat OV payant). Winget reste un canal valable sans signature. L'EV ne bypass plus SmartScreen (2024) : la réputation se construit avec les téléchargements et se transfère entre versions d'un même certificat.

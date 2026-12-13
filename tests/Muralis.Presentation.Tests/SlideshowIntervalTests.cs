@@ -1,23 +1,15 @@
 using System.Collections.ObjectModel;
-using System.Windows.Threading;
 using Muralis.Models;
 using Muralis.Services;
 using Muralis.ViewModels;
 
-namespace Muralis.Tests;
+namespace Muralis.Presentation.Tests;
 
 /// <summary>Bornes de l'intervalle de diaporama (issue #44 : un intervalle au-delà de
-/// ~24,8 jours faisait lever DispatcherTimer et planter l'app à chaque démarrage).</summary>
+/// ~24,8 jours faisait lever DispatcherTimer et planter l'app à chaque démarrage). Le test
+/// du plafond face à DispatcherTimer lui-même reste dans Muralis.Tests (WPF).</summary>
 public class SlideshowIntervalTests
 {
-    [Fact]
-    public void MaxInterval_IsAcceptedByDispatcherTimer()
-    {
-        // Le plafond doit rester sous la limite Int32.MaxValue ms de DispatcherTimer.
-        var timer = new DispatcherTimer { Interval = ScreenConfig.MaxSlideshowInterval };
-        Assert.Equal(ScreenConfig.MaxSlideshowInterval, timer.Interval);
-    }
-
     [Theory]
     [InlineData(40000, false)]      // 40 000 min ≈ 27,8 jours : le cas du bug
     [InlineData(86400, false)]      // ancien Maximum de la NumberBox, en minutes (60 jours)
@@ -112,6 +104,6 @@ public class SlideshowIntervalTests
             new(ScreenConfig.LocalFileSourceType, ScreenSettingsViewModel.LocalFileOption),
         };
         var monitor = new MonitorInfo("screen", new PixelRect(0, 0, 1920, 1080));
-        return new ScreenSettingsViewModel(1, monitor, config, random, daily);
+        return new ScreenSettingsViewModel(1, monitor, config, random, daily, new FakeFileDialogs(), new FakeThumbnailLoader());
     }
 }

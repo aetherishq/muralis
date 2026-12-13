@@ -1,10 +1,6 @@
 using System.Diagnostics;
-using System.IO;
-using System.Windows;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Win32;
 using Muralis.Models;
 using Muralis.Resources;
 using Muralis.Services;
@@ -14,8 +10,9 @@ namespace Muralis.ViewModels;
 /// <summary>
 /// Paramètres de base de l'application (page « Paramètres »).
 /// Application immédiate : le thème et la langue sont appliqués + sauvés dans config.json
-/// au changement (la langue reconstruit l'UI via le callback fourni par App), le démarrage
-/// Windows est écrit directement dans le registre (jamais dans config.json, cf. AGENTS.md).
+/// au changement (thème et langue passent par les callbacks fournis par l'app, la langue
+/// reconstruisant l'UI), le démarrage automatique est écrit directement dans la plateforme
+/// via <see cref="IAutostart"/> (jamais dans config.json, cf. AGENTS.md).
 /// </summary>
 public partial class AppSettingsViewModel : ObservableObject, IDisposable
 {
@@ -33,24 +30,32 @@ public partial class AppSettingsViewModel : ObservableObject, IDisposable
     }
 
     private readonly ConfigService _configService;
-    private readonly ThemeService _themeService;
     private readonly ISecretProtector _secrets;
-    private readonly Func<Window?> _windowAccessor;
+    private readonly IAutostart _autostart;
+    private readonly IFileDialogs _dialogs;
+    private readonly Action<ThemePreference> _applyTheme;
     private readonly Action<string?> _applyLanguage;
+    private readonly RecurringTimer _apiKeySaveTimer;
     private readonly bool _initialized;
 
+    /// <param name="time">Horloge du délai de sauvegarde de la clé API ; ses ticks sont
+    /// postés sur le contexte de synchronisation du constructeur (l'UI thread dans l'app).</param>
     public AppSettingsViewModel(
         ConfigService configService,
-        ThemeService themeService,
         ISecretProtector secrets,
-        Func<Window?> windowAccessor,
-        Action<string?> applyLanguage)
+        IAutostart autostart,
+        IFileDialogs dialogs,
+        Action<ThemePreference> applyTheme,
+        Action<string?> applyLanguage,
+        TimeProvider time)
     {
         _configService = configService;
-        _themeService = themeService;
         _secrets = secrets;
-        _windowAccessor = windowAccessor;
+        _autostart = autostart;
+        _dialogs = dialogs;
+        _applyTheme = applyTheme;
         _applyLanguage = applyLanguage;
+        _apiKeySaveTimer = new RecurringTimer(time, SynchronizationContext.Current, ApiKeySaveDelay, SaveWallhavenApiKey);
 
         var config = configService.Load();
         selectedTheme = ThemeOptions.FirstOrDefault(o => o.Value == config.Theme) ?? ThemeOptions[0];
@@ -103,7 +108,7 @@ public partial class AppSettingsViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Clé API Wallhaven (partagée par toutes les instances Wallhaven).
-    /// Persistée chiffrée DPAPI dans <see cref="AppConfig.ApiKeys"/>, sauvée peu après la
+    /// Persistée chiffrée (<see cref="ISecretProtector"/>) dans <see cref="AppConfig.ApiKeys"/>, sauvée peu après la
     /// fin de la saisie ; utilisée à la prochaine requête (aucun redémarrage nécessaire).</summary>
     [ObservableProperty]
     private string wallhavenApiKey;
@@ -113,19 +118,12 @@ public partial class AppSettingsViewModel : ObservableObject, IDisposable
     /// partielle (issue #43).</summary>
     private static readonly TimeSpan ApiKeySaveDelay = TimeSpan.FromMilliseconds(600);
 
-    private DispatcherTimer? _apiKeySaveTimer;
-
     partial void OnWallhavenApiKeyChanged(string value)
     {
         if (!_initialized)
             return;
 
-        if (_apiKeySaveTimer is null)
-        {
-            _apiKeySaveTimer = new DispatcherTimer { Interval = ApiKeySaveDelay };
-            _apiKeySaveTimer.Tick += (_, _) => SaveWallhavenApiKey();
-        }
-        _apiKeySaveTimer.Stop();
+        // Start relance le délai complet : seule la dernière frappe compte.
         _apiKeySaveTimer.Start();
     }
 
@@ -133,13 +131,14 @@ public partial class AppSettingsViewModel : ObservableObject, IDisposable
     /// langue) : sauvegardée tout de suite plutôt que perdue avec le timer.</summary>
     public void Dispose()
     {
-        if (_apiKeySaveTimer?.IsEnabled == true)
+        if (_apiKeySaveTimer.IsEnabled)
             SaveWallhavenApiKey();
+        _apiKeySaveTimer.Dispose();
     }
 
     private void SaveWallhavenApiKey()
     {
-        _apiKeySaveTimer?.Stop();
+        _apiKeySaveTimer.Stop();
 
         var config = _configService.Load();
         if (string.IsNullOrWhiteSpace(WallhavenApiKey))
@@ -155,16 +154,15 @@ public partial class AppSettingsViewModel : ObservableObject, IDisposable
     private string saveDirectory;
 
     [RelayCommand]
-    private void BrowseSaveDirectory()
+    private async Task BrowseSaveDirectory()
     {
-        var dialog = new OpenFolderDialog { Title = Strings.Settings_SaveDirTitle };
-        if (dialog.ShowDialog() != true)
+        if (await _dialogs.PickFolderAsync(Strings.Settings_SaveDirTitle) is not { } folder)
             return;
 
         var config = _configService.Load();
-        config.SaveDirectory = dialog.FolderName;
+        config.SaveDirectory = folder;
         _configService.Save(config);
-        SaveDirectory = dialog.FolderName;
+        SaveDirectory = folder;
     }
 
     [RelayCommand]
@@ -189,7 +187,7 @@ public partial class AppSettingsViewModel : ObservableObject, IDisposable
             ? _secrets.Unprotect(blob) ?? string.Empty
             : string.Empty;
 
-    /// <summary>Relit l'état réel du registre (appelé quand la page redevient visible).</summary>
+    /// <summary>Relit l'état réel de la plateforme (appelé quand la page redevient visible).</summary>
     public void Refresh() => StartWithWindows = ReadStartupState();
 
     partial void OnSelectedThemeChanged(ThemeOption value)
@@ -197,7 +195,7 @@ public partial class AppSettingsViewModel : ObservableObject, IDisposable
         if (!_initialized)
             return;
 
-        _themeService.Apply(value.Value, _windowAccessor());
+        _applyTheme(value.Value);
         var config = _configService.Load();
         config.Theme = value.Value;
         _configService.Save(config);
@@ -220,19 +218,19 @@ public partial class AppSettingsViewModel : ObservableObject, IDisposable
 
         try
         {
-            StartupService.SetStartup(value);
+            _autostart.SetEnabled(value);
         }
         catch (Exception)
         {
-            // Registre inaccessible : l'état réel sera relu au prochain affichage de la page.
+            // Plateforme inaccessible : l'état réel sera relu au prochain affichage de la page.
         }
     }
 
-    private static bool ReadStartupState()
+    private bool ReadStartupState()
     {
         try
         {
-            return StartupService.IsEnabled();
+            return _autostart.IsEnabled();
         }
         catch (Exception)
         {

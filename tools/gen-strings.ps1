@@ -1,10 +1,10 @@
-# Régénère src/Muralis/Resources/Strings.Designer.cs depuis Strings.resx (langue neutre).
+# Régénère src/Muralis.Presentation/Resources/Strings.Designer.cs depuis Strings.resx (langue neutre).
 # À relancer après tout ajout/suppression de clé. Remplace le « custom tool » de Visual
 # Studio : aucun package ni VS requis, sortie déterministe (clés triées).
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot
-$resxPath = Join-Path $root "src\Muralis\Resources\Strings.resx"
-$outPath = Join-Path $root "src\Muralis\Resources\Strings.Designer.cs"
+$resxPath = Join-Path $root "src\Muralis.Presentation\Resources\Strings.resx"
+$outPath = Join-Path $root "src\Muralis.Presentation\Resources\Strings.Designer.cs"
 
 [xml]$resx = Get-Content $resxPath -Encoding UTF8
 $names = @($resx.root.data | ForEach-Object { $_.name }) | Sort-Object

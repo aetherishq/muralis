@@ -20,6 +20,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     private readonly WallpaperService _wallpaperService;
     private readonly SlideshowService _slideshowService;
     private readonly ImageSaveService _imageSaveService;
+    private readonly IFileDialogs _dialogs;
+    private readonly IThumbnailLoader _thumbnails;
 
     private IReadOnlyList<MonitorInfo> _monitors = [];
 
@@ -34,8 +36,12 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         SlideshowService slideshowService,
         ImageSaveService imageSaveService,
         AppSettingsViewModel appSettings,
-        SourcesViewModel sources)
+        SourcesViewModel sources,
+        IFileDialogs dialogs,
+        IThumbnailLoader thumbnails)
     {
+        _dialogs = dialogs;
+        _thumbnails = thumbnails;
         _configService = configService;
         _desktop = desktop;
         _wallpaperService = wallpaperService;
@@ -173,7 +179,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             var screenConfig = config.FindScreen(monitor.DeviceId)
                 ?? Adopt(ScreenMatcher.FindByHardware(config, monitor, _monitors), monitor)
                 ?? new ScreenConfig { DeviceId = monitor.DeviceId };
-            var screen = new ScreenSettingsViewModel(index++, monitor, screenConfig, Sources.EditorRandomOptions, Sources.EditorDailyOptions);
+            var screen = new ScreenSettingsViewModel(index++, monitor, screenConfig, Sources.EditorRandomOptions, Sources.EditorDailyOptions, _dialogs, _thumbnails);
             screen.SetSelectorGeometry(
                 (monitor.Bounds.Left - originX) * scale,
                 (monitor.Bounds.Top - originY) * scale,
@@ -184,7 +190,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         }
 
         SelectedScreen = Screens.FirstOrDefault();
-        UnifiedScreen = new ScreenSettingsViewModel(config.UnifiedConfig, Sources.EditorRandomOptions, Sources.EditorDailyOptions);
+        UnifiedScreen = new ScreenSettingsViewModel(config.UnifiedConfig, Sources.EditorRandomOptions, Sources.EditorDailyOptions, _dialogs, _thumbnails);
     }
 
     private ScreenConfig? Adopt(ScreenConfig? match, MonitorInfo monitor)

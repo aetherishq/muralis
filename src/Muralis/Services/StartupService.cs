@@ -8,18 +8,18 @@ namespace Muralis.Services;
 /// pas de tâche planifiée — cf. AGENTS.md). L'état est toujours lu directement du registre,
 /// jamais mis en miroir dans config.json, pour éviter toute désynchronisation.
 /// </summary>
-public static class StartupService
+public sealed class StartupService : IAutostart
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string AppName = "Muralis";
 
-    public static bool IsEnabled()
+    public bool IsEnabled()
     {
         using var key = Registry.CurrentUser.OpenSubKey(RunKey);
         return key?.GetValue(AppName) is not null;
     }
 
-    public static void SetStartup(bool enable)
+    public void SetEnabled(bool enable)
     {
         using var key = Registry.CurrentUser.CreateSubKey(RunKey);
         if (enable)

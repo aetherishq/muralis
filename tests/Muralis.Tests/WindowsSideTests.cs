@@ -123,26 +123,13 @@ public sealed class WindowsSideTests : IDisposable
         Assert.Null(protector.Unprotect("not-a-blob"));
     }
 
-    // ---- Textes de l'UI ----
+    // ---- Plafond d'intervalle (#44) ----
 
     [Fact]
-    public void FetchFailureText_IsLocalizedFromTheCause()
+    public void MaxInterval_IsAcceptedByDispatcherTimer()
     {
-        Assert.Contains("401", FetchFailureText.Describe(new FetchFailure(FetchFailureKind.Http, 401)));
-        Assert.NotEqual(FetchFailureText.Describe(FetchFailure.Other), FetchFailureText.Describe(FetchFailure.InvalidImage));
-    }
-
-    // ---- « Appliquer » une fois dédocké (#42) ----
-
-    [Fact]
-    public void Apply_KeepsDisconnectedScreens_ButReplacesAdoptedOnes()
-    {
-        var merged = SettingsViewModel.MergeScreens(
-            edited: [new ScreenConfig { DeviceId = "laptop" }, new ScreenConfig { DeviceId = "new-port" }],
-            persisted: [new ScreenConfig { DeviceId = "docked" }, new ScreenConfig { DeviceId = "old-port" }, new ScreenConfig { DeviceId = "laptop" }],
-            connected: new HashSet<string> { "laptop", "new-port" },
-            adopted: new HashSet<string> { "old-port" });
-
-        Assert.Equal(["laptop", "new-port", "docked"], merged.Select(s => s.DeviceId));
+        // Le plafond doit rester sous la limite Int32.MaxValue ms de DispatcherTimer.
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = ScreenConfig.MaxSlideshowInterval };
+        Assert.Equal(ScreenConfig.MaxSlideshowInterval, timer.Interval);
     }
 }
