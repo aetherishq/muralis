@@ -4,8 +4,10 @@
     "projects": [
       "src/Muralis.Core/Muralis.Core.csproj",
       "src/Muralis.Linux/Muralis.Linux.csproj",
+      "src/Muralis.Presentation/Muralis.Presentation.csproj",
       "tests/Muralis.Core.Tests/Muralis.Core.Tests.csproj",
-      "tests/Muralis.Linux.Tests/Muralis.Linux.Tests.csproj"
+      "tests/Muralis.Linux.Tests/Muralis.Linux.Tests.csproj",
+      "tests/Muralis.Presentation.Tests/Muralis.Presentation.Tests.csproj"
     ]
   }
 }

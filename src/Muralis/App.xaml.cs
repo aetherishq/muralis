@@ -173,9 +173,12 @@ public partial class App : Application
     {
         // L'ancien graphe (bascule de langue) se désabonne des services, qui survivent (#49).
         _settingsViewModel?.Dispose();
-        var appSettings = new AppSettingsViewModel(_configService!, _themeService!, _secrets!, () => _settingsWindow, ApplyLanguage);
+        var dialogs = new WpfFileDialogs();
+        var appSettings = new AppSettingsViewModel(_configService!, _secrets!, new StartupService(), dialogs,
+            theme => _themeService!.Apply(theme, _settingsWindow), ApplyLanguage, TimeProvider.System);
         var sources = new SourcesViewModel(_configService!);
-        _settingsViewModel = new SettingsViewModel(_configService!, _desktop!, _wallpaperService!, _slideshowService!, _imageSaveService!, appSettings, sources);
+        _settingsViewModel = new SettingsViewModel(_configService!, _desktop!, _wallpaperService!, _slideshowService!, _imageSaveService!,
+            appSettings, sources, dialogs, new WpfThumbnailLoader());
     }
 
     /// <summary>

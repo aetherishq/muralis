@@ -19,9 +19,11 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Muralis" />
+    <InternalsVisibleTo Include="Muralis.Presentation" />
     <InternalsVisibleTo Include="Muralis.Tests" />
     <InternalsVisibleTo Include="Muralis.Core.Tests" />
     <InternalsVisibleTo Include="Muralis.Linux.Tests" />
+    <InternalsVisibleTo Include="Muralis.Presentation.Tests" />
   </ItemGroup>
 
 </Project>

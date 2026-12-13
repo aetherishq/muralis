@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Présentation partagée entre l'app WPF (Windows) et la future app Avalonia :
+       ViewModels et chaînes localisées. net10.0 sans dépendance d'UI : ce qui touche à la
+       plateforme (dialogues de fichier, décodage des miniatures, démarrage automatique,
+       thème) arrive par les interfaces de Services/PlatformAbstractions.cs. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Muralis</RootNamespace>
+    <AssemblyName>Muralis.Presentation</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Localisation : anglais = langue neutre (Strings.resx), français en satellite
+         (Strings.fr.resx). Accessor régénéré par tools/gen-strings.ps1. -->
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Muralis.Core\Muralis.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Muralis.Tests" />
+    <InternalsVisibleTo Include="Muralis.Presentation.Tests" />
+  </ItemGroup>
+
+</Project>

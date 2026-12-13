@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:pages="clr-namespace:Muralis.Views.Pages"
-    xmlns:res="clr-namespace:Muralis.Resources"
+    xmlns:res="clr-namespace:Muralis.Resources;assembly=Muralis.Presentation"
     Title="Muralis"
     Icon="pack://application:,,,/Assets/muralis.ico"
     Width="1100"

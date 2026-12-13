@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Muralis.Models;
@@ -38,7 +39,8 @@ public sealed class ThumbnailLoadingTests : IDisposable
     private ScreenSettingsViewModel NewEditor()
     {
         var sources = new SourcesViewModel(new ConfigService(Path.Combine(_dir, "data")));
-        return new ScreenSettingsViewModel(new ScreenConfig(), sources.EditorRandomOptions, sources.EditorDailyOptions);
+        return new ScreenSettingsViewModel(new ScreenConfig(), sources.EditorRandomOptions, sources.EditorDailyOptions,
+            new WpfFileDialogs(), new WpfThumbnailLoader());
     }
 
     [Fact]
@@ -54,7 +56,7 @@ public sealed class ThumbnailLoadingTests : IDisposable
         await Task.WhenAll(firstLoading, vm.PreviewLoading);
 
         Assert.Single(vm.PreviewThumbnails);
-        Assert.True(vm.PreviewThumbnails[0].IsFrozen);
+        Assert.True(Assert.IsAssignableFrom<Freezable>(vm.PreviewThumbnails[0]).IsFrozen);
     }
 
     [Fact]
@@ -65,8 +67,7 @@ public sealed class ThumbnailLoadingTests : IDisposable
 
         await vm.SetCurrentWallpaper(image);
 
-        Assert.NotNull(vm.CurrentWallpaper);
-        Assert.True(vm.CurrentWallpaper!.IsFrozen);
+        Assert.True(Assert.IsAssignableFrom<Freezable>(vm.CurrentWallpaper).IsFrozen);
     }
 
     [Fact]
