@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.aetherishq.Muralis</id>
+  <name>Muralis</name>
+  <summary>Multi-monitor wallpaper manager</summary>
+  <summary xml:lang="fr">Gestionnaire de fonds d'écran multi-écrans</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="io.github.aetherishq">
+    <name>aetherishq</name>
+  </developer>
+  <description>
+    <p>
+      Muralis sets a different wallpaper on each monitor: a fixed image, a slideshow from a
+      folder, or images from web sources such as Bing or Wallhaven, each with its own display
+      mode. It lives in the system tray.
+    </p>
+    <p xml:lang="fr">
+      Muralis pose un fond d'écran différent sur chaque écran : une image fixe, un diaporama
+      depuis un dossier ou des images de sources web comme Bing ou Wallhaven, chacun avec son
+      propre mode d'affichage. Il vit dans la zone de notification.
+    </p>
+    <p>On Linux, Muralis currently supports KDE Plasma 6.</p>
+    <p xml:lang="fr">Sous Linux, Muralis prend en charge KDE Plasma 6 pour l'instant.</p>
+  </description>
+  <launchable type="desktop-id">io.github.aetherishq.Muralis.desktop</launchable>
+  <url type="homepage">https://github.com/aetherishq/muralis</url>
+  <url type="bugtracker">https://github.com/aetherishq/muralis/issues</url>
+  <content_rating type="oars-1.1" />
+  <provides>
+    <binary>muralis</binary>
+  </provides>
+</component>

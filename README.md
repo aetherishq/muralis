@@ -87,6 +87,8 @@ To produce the installer (requires [Inno Setup 6](https://jrsoftware.org/isinfo.
 .\installer\build.ps1   # publishes a self-contained single file and compiles dist\Muralis-Setup-x.y.z.exe
 ```
 
+On Linux, `packaging/linux/build-appimage.sh` produces `dist/Muralis-x.y.z-x86_64.AppImage`, the Avalonia app (KDE Plasma 6 for now) with no .NET runtime to install.
+
 ## License
 
 Muralis is free software, released under the [GNU General Public License v3.0](LICENSE). You may use, study, share and modify it; derivative works must remain open source under the same license.

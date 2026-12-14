@@ -1,5 +1,5 @@
-# Release : construit l'installeur sur tag v* (ou manuellement via workflow_dispatch
-# pour tester sans publier). Binaires non signés pour l'instant (candidature SignPath
+# Release : construit l'installeur Windows et l'AppImage Linux sur tag v* (ou manuellement
+# via workflow_dispatch pour tester sans publier), puis crée une release draft avec les deux. Binaires non signés pour l'instant (candidature SignPath
 # refusée — pistes de relance dans .claude/plan-signpath.md) ; une éventuelle étape de
 # signature s'insérerait entre l'upload d'artefact et la Release.
 name: Release
@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,10 +57,51 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
 
-      - name: Create draft release
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Check tag matches the Avalonia app version
         if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Muralis.Desktop/Muralis.Desktop.csproj | head -n 1)
+          if [ "$version" != "$tag" ]; then
+            echo "::error::Le tag v$tag ne correspond pas a <Version>$version</Version> de src/Muralis.Desktop/Muralis.Desktop.csproj."
+            exit 1
+          fi
+
+      - name: Build AppImage
+        run: packaging/linux/build-appimage.sh
+
+      - name: Upload AppImage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Muralis-AppImage
+          path: dist/*.AppImage
+          if-no-files-found: error
+
+  # Un seul job crée la release : deux jobs qui la créent chacun produiraient deux drafts.
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create draft release
         uses: softprops/action-gh-release@v2
         with:
           draft: true
           generate_release_notes: true
-          files: dist/*.exe
+          files: |
+            dist/*.exe
+            dist/*.AppImage

@@ -486,3 +486,6 @@ $RECYCLE.BIN/
 
 # Sorties de packaging (installeur Inno Setup)
 dist/
+
+# Outils téléchargés par packaging/linux/build-appimage.sh
+packaging/linux/.cache/
