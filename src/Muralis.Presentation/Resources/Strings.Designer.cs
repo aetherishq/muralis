@@ -96,6 +96,7 @@ public static class Strings
     public static string Status_RemovedFormat => Get(nameof(Status_RemovedFormat));
     public static string Status_SavedFormat => Get(nameof(Status_SavedFormat));
     public static string Status_SavedNoHeaderFormat => Get(nameof(Status_SavedNoHeaderFormat));
+    public static string Status_UnsupportedDesktop => Get(nameof(Status_UnsupportedDesktop));
     public static string Status_UpdateInvalid => Get(nameof(Status_UpdateInvalid));
     public static string Theme_Dark => Get(nameof(Theme_Dark));
     public static string Theme_Light => Get(nameof(Theme_Light));

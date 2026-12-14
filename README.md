@@ -79,7 +79,7 @@ dotnet build src/Muralis/Muralis.csproj
 dotnet test Muralis.slnx   # unit tests
 ```
 
-The code is split in layers: `src/Muralis.Core` (`net10.0`, no Windows dependency: configuration, web sources, slideshows, cache), `src/Muralis.Presentation` (`net10.0`, view models and localized strings shared by every UI), `src/Muralis` (the WPF app, plus the Windows implementations of the core's desktop, image composition and secret storage interfaces) and `src/Muralis.Linux` (the KDE Plasma backend of the upcoming Linux port). Everything but the WPF app builds and passes its tests on Linux: `dotnet test Muralis.Linux.slnf`.
+The code is split in layers: `src/Muralis.Core` (`net10.0`, no Windows dependency: configuration, web sources, slideshows, cache), `src/Muralis.Presentation` (`net10.0`, view models and localized strings shared by every UI), `src/Muralis` (the WPF app, plus the Windows implementations of the core's desktop, image composition and secret storage interfaces) `src/Muralis.Linux` (the KDE Plasma backend of the upcoming Linux port) and `src/Muralis.Desktop` (the Avalonia app of that port, tray and slideshows for now). Everything but the WPF app builds and passes its tests on Linux: `dotnet test Muralis.Linux.slnf`.
 
 To produce the installer (requires [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 
