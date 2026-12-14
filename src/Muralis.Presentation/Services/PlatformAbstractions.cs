@@ -23,13 +23,3 @@ public interface IThumbnailLoader
     /// pixels de large ; null si le fichier est absent ou illisible (jamais d'exception).</summary>
     object? Load(string path, int decodeWidth);
 }
-
-/// <summary>Démarrage automatique de l'app à l'ouverture de session (registre Run sous
-/// Windows, <c>~/.config/autostart</c> sous Linux). L'état est toujours relu de la
-/// plateforme, jamais mis en miroir dans config.json.</summary>
-public interface IAutostart
-{
-    bool IsEnabled();
-
-    void SetEnabled(bool enable);
-}

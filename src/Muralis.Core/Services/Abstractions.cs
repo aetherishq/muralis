@@ -39,3 +39,13 @@ public interface ISecretProtector
     /// <summary>Déchiffre un blob ; null si illisible (autre profil, valeur corrompue).</summary>
     string? Unprotect(string blob);
 }
+
+/// <summary>Démarrage automatique de l'app à l'ouverture de session (registre Run sous
+/// Windows, <c>~/.config/autostart</c> sous Linux). L'état est toujours relu de la
+/// plateforme, jamais mis en miroir dans config.json.</summary>
+public interface IAutostart
+{
+    bool IsEnabled();
+
+    void SetEnabled(bool enable);
+}
