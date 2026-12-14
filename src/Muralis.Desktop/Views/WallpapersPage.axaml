@@ -25,7 +25,7 @@
           </ui:FASettingsExpander.IconSource>
           <ui:FASettingsExpander.Footer>
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <ComboBox MinWidth="180"
+              <ComboBox AutomationProperties.Name="{x:Static res:Strings.Wallpapers_ImageTitle}" MinWidth="180"
                         ItemsSource="{Binding FixedSourceOptions}"
                         SelectedItem="{Binding SelectedFixedSource}">
                 <ComboBox.ItemTemplate>
@@ -50,7 +50,7 @@
             <ui:FASymbolIconSource Symbol="SlideShow" />
           </ui:FASettingsExpander.IconSource>
           <ui:FASettingsExpander.Footer>
-            <ToggleSwitch IsChecked="{Binding IsSlideshow}" OnContent="" OffContent="" />
+            <ToggleSwitch AutomationProperties.Name="{x:Static res:Strings.Wallpapers_SlideshowTitle}" IsChecked="{Binding IsSlideshow}" OnContent="" OffContent="" />
           </ui:FASettingsExpander.Footer>
 
           <!-- Visibilité liée au toggle : un dépliage manuel du header ne doit pas montrer
@@ -59,7 +59,7 @@
                                      Content="{x:Static res:Strings.Wallpapers_ImageSourceTitle}"
                                      Description="{x:Static res:Strings.Wallpapers_ImageSourceDesc}">
             <ui:FASettingsExpanderItem.Footer>
-              <ComboBox MinWidth="240"
+              <ComboBox AutomationProperties.Name="{x:Static res:Strings.Wallpapers_ImageSourceTitle}" MinWidth="240"
                         ItemsSource="{Binding SourceOptions}"
                         SelectedItem="{Binding SelectedSource}">
                 <ComboBox.ItemTemplate>
@@ -118,12 +118,12 @@
             </ui:FASettingsExpanderItem.IconSource>
             <ui:FASettingsExpanderItem.Footer>
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <ui:FANumberBox Width="110"
+                <ui:FANumberBox AutomationProperties.Name="{x:Static res:Strings.Wallpapers_IntervalTitle}" Width="110"
                                 Minimum="1"
                                 Maximum="{Binding IntervalMaximum}"
                                 SpinButtonPlacementMode="Compact"
                                 Value="{Binding IntervalValue}" />
-                <ComboBox Width="120"
+                <ComboBox AutomationProperties.Name="{x:Static res:Strings.Wallpapers_IntervalTitle}" Width="120"
                           ItemsSource="{Binding IntervalUnits}"
                           SelectedItem="{Binding SelectedIntervalUnit}" />
               </StackPanel>
@@ -142,7 +142,7 @@
               <ui:FASymbolIconSource Symbol="Shuffle" />
             </ui:FASettingsExpanderItem.IconSource>
             <ui:FASettingsExpanderItem.Footer>
-              <ToggleSwitch IsChecked="{Binding Shuffle}" OnContent="" OffContent="" />
+              <ToggleSwitch AutomationProperties.Name="{x:Static res:Strings.Wallpapers_ShuffleTitle}" IsChecked="{Binding Shuffle}" OnContent="" OffContent="" />
             </ui:FASettingsExpanderItem.Footer>
           </ui:FASettingsExpanderItem>
         </ui:FASettingsExpander>
@@ -157,7 +157,7 @@
             <ui:FASymbolIconSource Symbol="FullScreenMaximize" />
           </ui:FASettingsExpander.IconSource>
           <ui:FASettingsExpander.Footer>
-            <ComboBox MinWidth="160"
+            <ComboBox AutomationProperties.Name="{x:Static res:Strings.Wallpapers_DisplayModeTitle}" MinWidth="160"
                       ItemsSource="{Binding AvailableModes}"
                       SelectedItem="{Binding SelectedMode}" />
           </ui:FASettingsExpander.Footer>
@@ -182,7 +182,7 @@
             <ui:FASymbolIconSource Symbol="FullScreen" />
           </ui:FASettingsExpander.IconSource>
           <ui:FASettingsExpander.Footer>
-            <ToggleSwitch IsChecked="{Binding UnifiedMode}" OnContent="" OffContent="" />
+            <ToggleSwitch AutomationProperties.Name="{x:Static res:Strings.Wallpapers_UnifiedTitle}" IsChecked="{Binding UnifiedMode}" OnContent="" OffContent="" />
           </ui:FASettingsExpander.Footer>
         </ui:FASettingsExpander>
 
@@ -203,6 +203,7 @@
                 <Setter Property="Canvas.Left" Value="{Binding SelectorLeft}" />
                 <Setter Property="Canvas.Top" Value="{Binding SelectorTop}" />
                 <Setter Property="ToolTip.Tip" Value="{Binding ResolutionLabel}" />
+                <Setter Property="AutomationProperties.Name" Value="{Binding DisplayLabel}" />
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="Template">
                   <ControlTemplate>

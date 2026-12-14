@@ -131,10 +131,10 @@ public sealed class SettingsWindowTests : IDisposable
 
         Snapshot(window, "wallpapers");
         Navigate(window, "sources");
-        Assert.IsType<SourcesPage>(window.FindControl<FANavigationView>("Navigation")!.Content);
+        Assert.IsType<SourcesPage>(window.FindControl<ContentControl>("PageHost")!.Content);
         Snapshot(window, "sources");
         Navigate(window, "settings");
-        Assert.IsType<AppSettingsPage>(window.FindControl<FANavigationView>("Navigation")!.Content);
+        Assert.IsType<AppSettingsPage>(window.FindControl<ContentControl>("PageHost")!.Content);
         Snapshot(window, "settings");
         window.Close();
     }

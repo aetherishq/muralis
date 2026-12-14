@@ -20,7 +20,7 @@
           <ui:FASymbolIconSource Symbol="Play" />
         </ui:FASettingsExpander.IconSource>
         <ui:FASettingsExpander.Footer>
-          <ToggleSwitch IsChecked="{Binding AppSettings.StartWithWindows}" OnContent="" OffContent="" />
+          <ToggleSwitch AutomationProperties.Name="{x:Static res:PlatformText.Settings_StartupTitle}" IsChecked="{Binding AppSettings.StartWithWindows}" OnContent="" OffContent="" />
         </ui:FASettingsExpander.Footer>
       </ui:FASettingsExpander>
 
@@ -31,7 +31,7 @@
           <ui:FASymbolIconSource Symbol="Globe" />
         </ui:FASettingsExpander.IconSource>
         <ui:FASettingsExpander.Footer>
-          <ComboBox MinWidth="200"
+          <ComboBox AutomationProperties.Name="{x:Static res:Strings.Settings_LanguageTitle}" MinWidth="200"
                     ItemsSource="{Binding AppSettings.LanguageOptions}"
                     SelectedItem="{Binding AppSettings.SelectedLanguage}" />
         </ui:FASettingsExpander.Footer>
@@ -44,7 +44,7 @@
           <ui:FASymbolIconSource Symbol="DarkTheme" />
         </ui:FASettingsExpander.IconSource>
         <ui:FASettingsExpander.Footer>
-          <ComboBox MinWidth="200"
+          <ComboBox AutomationProperties.Name="{x:Static res:Strings.Settings_ThemeTitle}" MinWidth="200"
                     ItemsSource="{Binding AppSettings.ThemeOptions}"
                     SelectedItem="{Binding AppSettings.SelectedTheme}" />
         </ui:FASettingsExpander.Footer>
@@ -76,7 +76,7 @@
           <ui:FASymbolIconSource Symbol="Keyboard" />
         </ui:FASettingsExpander.IconSource>
         <ui:FASettingsExpander.Footer>
-          <TextBox Width="320"
+          <TextBox AutomationProperties.Name="{x:Static res:Strings.Settings_SectionApiKeys}" Width="320"
                    PasswordChar="●"
                    Classes="revealPasswordButton"
                    Text="{Binding AppSettings.WallhavenApiKey}" />

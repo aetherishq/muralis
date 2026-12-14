@@ -12,8 +12,13 @@
         WindowStartupLocation="CenterScreen">
 
   <!-- Pane gauche fixe façon Paramètres Windows 11 (DESIGN.md — Navigation). Barre de titre
-       native : sous Linux, c'est le gestionnaire de fenêtres qui la dessine. -->
+       native : sous Linux, c'est le gestionnaire de fenêtres qui la dessine.
+       La page est hébergée À CÔTÉ du NavigationView, pas dans son Content : FluentAvalonia
+       n'expose pas ce contenu à l'accessibilité (AT-SPI), une page hébergée dedans serait
+       invisible pour un lecteur d'écran. Le cadre reprend les ressources du NavigationView. -->
+  <Grid ColumnDefinitions="220,*">
   <ui:FANavigationView x:Name="Navigation"
+                       Grid.Column="0"
                        PaneDisplayMode="Left"
                        OpenPaneLength="220"
                        IsBackButtonVisible="False"
@@ -39,4 +44,13 @@
       </ui:FANavigationViewItem>
     </ui:FANavigationView.FooterMenuItems>
   </ui:FANavigationView>
+  <Border Grid.Column="1"
+          Background="{DynamicResource NavigationViewContentBackground}"
+          BorderBrush="{DynamicResource NavigationViewContentGridBorderBrush}"
+          BorderThickness="{DynamicResource NavigationViewContentGridBorderThickness}"
+          CornerRadius="{DynamicResource NavigationViewContentGridCornerRadius}"
+          ClipToBounds="True">
+    <ContentControl x:Name="PageHost" />
+  </Border>
+  </Grid>
 </Window>

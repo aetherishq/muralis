@@ -41,7 +41,7 @@ public partial class SettingsWindow : Window
     private void OnSelectionChanged(object? sender, FANavigationViewSelectionChangedEventArgs e)
     {
         if (e.SelectedItem is FANavigationViewItem { Tag: string tag } && _pages.TryGetValue(tag, out var page))
-            Navigation.Content = page;
+            PageHost.Content = page;
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)
