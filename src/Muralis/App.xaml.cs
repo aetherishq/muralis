@@ -248,58 +248,18 @@ public partial class App : Application
         return tray;
     }
 
-    /// <summary>Sous-menu « Enregistrer le fond actuel » : une entrée par écran affichant
-    /// une image web (« Tous les écrans » pour la cible unifiée).</summary>
+    /// <summary>Sous-menu « Enregistrer le fond actuel » (entrées partagées avec l'app Avalonia).</summary>
     private void RebuildSaveMenu(System.Windows.Controls.MenuItem saveItem)
     {
         saveItem.Items.Clear();
-        var targets = _slideshowService?.CurrentWebImages() ?? [];
-        saveItem.IsEnabled = targets.Count > 0;
-
-        var monitors = _desktop?.GetMonitors() ?? [];
-        foreach (var (deviceId, _) in targets)
+        var entries = SaveCurrentMenu.Entries(_slideshowService?.CurrentWebImages() ?? [], _desktop?.GetMonitors() ?? []);
+        saveItem.IsEnabled = entries.Count > 0;
+        foreach (var entry in entries)
         {
-            int index = -1;
-            for (int i = 0; i < monitors.Count; i++)
-            {
-                if (monitors[i].DeviceId == deviceId)
-                {
-                    index = i;
-                    break;
-                }
-            }
-
-            var item = new System.Windows.Controls.MenuItem
-            {
-                Header = deviceId.Length == 0 || index < 0
-                    ? Strings.Screen_AllScreens
-                    : string.Format(Strings.Screen_LabelFormat, index + 1),
-            };
-            string captured = deviceId;
-            item.Click += (_, _) => SaveCurrentWallpaper(captured);
+            var item = new System.Windows.Controls.MenuItem { Header = entry.Label };
+            item.Click += (_, _) => _tray?.ShowNotification("Muralis", SaveCurrentMenu.Save(_imageSaveService!, entry.DeviceId));
             saveItem.Items.Add(item);
         }
-    }
-
-    /// <summary>Enregistre le fond web d'un écran et le signale par notification tray.</summary>
-    private void SaveCurrentWallpaper(string deviceId)
-    {
-        string message;
-        try
-        {
-            message = _imageSaveService!.SaveCurrent(deviceId) switch
-            {
-                (SaveOutcome.Saved, var name) => string.Format(Strings.Status_ImageSavedFormat, name),
-                (SaveOutcome.AlreadySaved, var name) => string.Format(Strings.Status_ImageAlreadySavedFormat, name),
-                _ => Strings.Status_NothingToSave,
-            };
-        }
-        catch (Exception ex)
-        {
-            Log.Warn($"Save current wallpaper failed (screen '{deviceId}')", ex);
-            message = string.Format(Strings.Status_FailedFormat, ex.Message);
-        }
-        _tray?.ShowNotification("Muralis", message);
     }
 
     private void ShowSettings()
