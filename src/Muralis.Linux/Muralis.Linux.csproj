@@ -23,6 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Icône citée par l'entrée d'autostart (XdgAutostart). -->
+    <EmbeddedResource Include="..\..\packaging\linux\muralis.png" LogicalName="Muralis.Linux.muralis.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Muralis.Linux.Tests" />
   </ItemGroup>
 
