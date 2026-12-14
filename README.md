@@ -25,7 +25,7 @@ Muralis lives in the notification area and gives every monitor its own wallpaper
 - **Multiple instances** — add the same source several times with different settings (e.g. a `Wallhaven landscape` and a `Wallhaven portrait`), rename and duplicate them freely.
 - **Custom sources** — any JSON API that returns an image URL works without recompiling: request URL + JSON path (e.g. `images[0].url`) + optional API-key header.
 - **API keys** — stored once per provider in Settings, encrypted with Windows DPAPI (never in clear text on disk).
-- **Save what you see** — keep the currently displayed web wallpaper from the tray menu or from the monitor selector, with its original file name, into a folder of your choice.
+- **Save what you see** — keep the currently displayed web wallpaper from the tray menu or from the monitor selector, with its original file name, into a folder of your choice; click the notification to open that folder with the image selected.
 - **Bilingual** — English and French, switchable at runtime; system, dark or light theme; optional start with Windows.
 
 | Web sources | Settings |

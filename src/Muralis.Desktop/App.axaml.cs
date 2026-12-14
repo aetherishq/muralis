@@ -273,7 +273,12 @@ public partial class App : Application
         foreach (var entry in entries)
         {
             var item = new NativeMenuItem(entry.Label);
-            item.Click += (_, _) => DesktopNotifications.Show("Muralis", SaveCurrentMenu.Save(_imageSaveService, entry.DeviceId));
+            item.Click += (_, _) =>
+            {
+                var result = SaveCurrentMenu.Save(_imageSaveService, entry.DeviceId);
+                DesktopNotifications.Show("Muralis", result.Message,
+                    result.SavedFile is { } file ? () => _ = FileManager.ShowItemAsync(file) : null);
+            };
             submenu.Add(item);
         }
         _saveItem.IsEnabled = entries.Count > 0;

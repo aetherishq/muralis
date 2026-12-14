@@ -266,8 +266,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         {
             StatusMessage = _imageSaveService.SaveCurrent(screen.DeviceId) switch
             {
-                (SaveOutcome.Saved, var name) => string.Format(Strings.Status_ImageSavedFormat, name),
-                (SaveOutcome.AlreadySaved, var name) => string.Format(Strings.Status_ImageAlreadySavedFormat, name),
+                (SaveOutcome.Saved, var name, _) => string.Format(Strings.Status_ImageSavedFormat, name),
+                (SaveOutcome.AlreadySaved, var name, _) => string.Format(Strings.Status_ImageAlreadySavedFormat, name),
                 _ => Strings.Status_NothingToSave,
             };
         }
