@@ -1,8 +1,11 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sty="using:FluentAvalonia.Styling"
              x:Class="Muralis.Desktop.App"
              RequestedThemeVariant="Default">
+  <!-- Thème Fluent 2 de FluentAvalonia : mêmes contrôles et ressources que WinUI
+       (cards de réglage, NavigationView, styles typographiques), cf. .claude/DESIGN.md. -->
   <Application.Styles>
-    <FluentTheme />
+    <sty:FluentAvaloniaTheme PreferSystemTheme="True" />
   </Application.Styles>
 </Application>

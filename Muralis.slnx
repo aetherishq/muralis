@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Muralis.Core.Tests/Muralis.Core.Tests.csproj" />
+    <Project Path="tests/Muralis.Desktop.Tests/Muralis.Desktop.Tests.csproj" />
     <Project Path="tests/Muralis.Linux.Tests/Muralis.Linux.Tests.csproj" />
     <Project Path="tests/Muralis.Presentation.Tests/Muralis.Presentation.Tests.csproj" />
     <Project Path="tests/Muralis.Tests/Muralis.Tests.csproj" />

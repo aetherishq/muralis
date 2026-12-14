@@ -7,11 +7,14 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Muralis.Desktop.Services;
+using Muralis.Desktop.Views;
 using Muralis.Linux;
 using Muralis.Models;
 using Muralis.Resources;
 using Muralis.Services;
 using Muralis.Services.Sources;
+using Muralis.ViewModels;
 
 namespace Muralis.Desktop;
 
@@ -30,6 +33,14 @@ public partial class App : Application
     private WallpaperService? _wallpaperService;
     private SlideshowService? _slideshowService;
     private ImageSaveService? _imageSaveService;
+    private SecretServiceProtector? _secrets;
+    private SettingsViewModel? _settingsViewModel;
+    private SettingsWindow? _settingsWindow;
+    private readonly AvaloniaThumbnailLoader _thumbnails = new();
+
+    /// <summary>Vrai pendant « Quitter » ou la reconstruction de l'UI (langue) : la fenêtre
+    /// de paramètres se ferme alors pour de bon au lieu de se masquer.</summary>
+    private bool _closingForReal;
     private DisplayChangeWatcher? _displayWatcher;
     private DispatcherTimer? _displayDebounce;
 
@@ -76,6 +87,7 @@ public partial class App : Application
         }
 
         var secrets = new SecretServiceProtector();
+        _secrets = secrets;
         _wallpaperService = new WallpaperService(new SkiaImageComposer(configService), _desktop);
 
         // Client HTTP partagé des sources web : User-Agent explicite, connexions renouvelées
@@ -107,6 +119,7 @@ public partial class App : Application
             RebuildSaveMenu();
         };
 
+        BuildViewModels();
         _tray = CreateTrayIcon();
 
         // Reprend les diaporamas persistés ; un écran repris par identifiant matériel (vu
@@ -121,6 +134,62 @@ public partial class App : Application
         _displayWatcher = new DisplayChangeWatcher(TimeProvider.System, SynchronizationContext.Current);
         _displayWatcher.MaybeChanged += ScheduleDisplayCheck;
         _displayWatcher.Start();
+
+        // Sans --minimized (lancement depuis le menu) : ouvrir directement les paramètres.
+        if (!args.Any(a => string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase)))
+            ShowSettings();
+    }
+
+    /// <summary>(Re)construit le graphe de ViewModels — leurs libellés capturent la culture courante.</summary>
+    private void BuildViewModels()
+    {
+        // L'ancien graphe (bascule de langue) se désabonne des services, qui survivent.
+        _settingsViewModel?.Dispose();
+        var dialogs = new AvaloniaFileDialogs(() => _settingsWindow);
+        var appSettings = new AppSettingsViewModel(_configService!, _secrets!, new XdgAutostart(), dialogs,
+            ApplyTheme, ApplyLanguage, TimeProvider.System);
+        var sources = new SourcesViewModel(_configService!);
+        // Pas de span sur KDE (aucun équivalent natif) : l'option est masquée.
+        _settingsViewModel = new SettingsViewModel(_configService!, _desktop!, _wallpaperService!, _slideshowService!,
+            _imageSaveService!, appSettings, sources, dialogs, _thumbnails, supportsSpan: false);
+    }
+
+    private void ShowSettings()
+    {
+        _settingsWindow ??= new SettingsWindow(_settingsViewModel!, () => _closingForReal);
+        _settingsWindow.Show();
+        if (_settingsWindow.WindowState == WindowState.Minimized)
+            _settingsWindow.WindowState = WindowState.Normal;
+        _settingsWindow.Activate();
+    }
+
+    /// <summary>
+    /// Bascule de langue à chaud : persiste le choix, applique la culture puis reconstruit
+    /// fenêtre, tray et ViewModels (les services, diaporamas compris, ne sont pas touchés).
+    /// Différée : on est appelé depuis un ComboBox de la fenêtre qui va être fermée.
+    /// </summary>
+    private void ApplyLanguage(string? code)
+    {
+        var config = _configService!.Load();
+        config.Language = code;
+        _configService.Save(config);
+        ApplyCulture(code);
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_settingsWindow is not null)
+            {
+                _closingForReal = true;
+                _settingsWindow.Close();
+                _closingForReal = false;
+                _settingsWindow = null;
+            }
+
+            DisposeTray();
+            BuildViewModels();
+            _tray = CreateTrayIcon();
+            ShowSettings();
+        });
     }
 
     private static void RegisterGlobalExceptionHandlers()
@@ -142,11 +211,11 @@ public partial class App : Application
     }
 
     /// <summary>Langue de l'UI (<c>null</c> : celle de la session, via <c>LANG</c>).</summary>
+    private static readonly CultureInfo SystemUiCulture = CultureInfo.CurrentUICulture;
+
     private static void ApplyCulture(string? code)
     {
-        if (code is null)
-            return;
-        var culture = CultureInfo.GetCultureInfo(code);
+        var culture = code is null ? SystemUiCulture : CultureInfo.GetCultureInfo(code);
         CultureInfo.DefaultThreadCurrentUICulture = culture;
         Thread.CurrentThread.CurrentUICulture = culture;
     }
@@ -160,6 +229,9 @@ public partial class App : Application
 
     private TrayIcon CreateTrayIcon()
     {
+        var settingsItem = new NativeMenuItem(Strings.Tray_Settings);
+        settingsItem.Click += (_, _) => ShowSettings();
+
         var nextItem = new NativeMenuItem(Strings.Tray_NextImage);
         nextItem.Click += (_, _) => _slideshowService?.AdvanceAll();
 
@@ -171,6 +243,7 @@ public partial class App : Application
         quitItem.Click += (_, _) => ExitApp();
 
         var menu = new NativeMenu();
+        menu.Add(settingsItem);
         menu.Add(nextItem);
         menu.Add(_saveItem);
         menu.Add(new NativeMenuItemSeparator());
@@ -184,6 +257,7 @@ public partial class App : Application
             Menu = menu,
             IsVisible = true,
         };
+        tray.Clicked += (_, _) => ShowSettings();
         TrayIcon.SetIcons(this, [tray]);
         RebuildSaveMenu();
         return tray;
@@ -211,13 +285,20 @@ public partial class App : Application
         Log.Info("Exiting (tray menu)");
         _displayWatcher?.Dispose();
         _slideshowService?.Stop();
-        if (_tray is not null)
-        {
-            _tray.IsVisible = false;
-            _tray.Dispose();
-            _tray = null;
-        }
+        DisposeTray();
+        _closingForReal = true;
+        _settingsWindow?.Close();
+        _settingsViewModel?.Dispose();
         _lifetime?.Shutdown();
+    }
+
+    private void DisposeTray()
+    {
+        if (_tray is null)
+            return;
+        _tray.IsVisible = false;
+        _tray.Dispose();
+        _tray = null;
     }
 
     /// <summary>(Re)lance le debounce : on n'agit qu'une fois la rafale de changements passée.</summary>
@@ -264,6 +345,9 @@ public partial class App : Application
             if (report.Failed > 0)
                 Log.Warn($"Display change: {report.Failed} wallpaper(s) could not be applied");
             RebuildSaveMenu();
+
+            // Le sélecteur d'écrans et « Appliquer » doivent viser la nouvelle disposition.
+            _settingsViewModel?.Load();
         }
         catch (Exception ex)
         {

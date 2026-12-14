@@ -71,6 +71,23 @@ Chaque écran sélectionné montre une miniature du wallpaper actuellement appli
 - `ui:FluentWindow` avec backdrop **Mica**, `ExtendsContentIntoTitleBar="True"` + `ui:TitleBar`
 - Taille par défaut 1100×700, minimum 900×600
 
+## App Avalonia (portage Linux)
+
+Mêmes règles, transposées sur FluentAvalonia (ressources et styles de WinUI) :
+
+| WPF-UI | FluentAvalonia |
+|---|---|
+| `ui:CardControl` | `FASettingsExpander` sans items (contrôle dans `Footer`) |
+| `ui:CardExpander` | `FASettingsExpander` + `FASettingsExpanderItem` |
+| `ui:NavigationView` | `FANavigationView` (`PaneDisplayMode="Left"`) |
+| Glyphes Segoe Fluent Icons | `FASymbolIconSource` (Fluent System Icons, embarquées : Segoe n'existe pas sous Linux) |
+| `Style="{DynamicResource TitleTextBlockStyle}"` | `Theme="{StaticResource TitleTextBlockStyle}"` |
+| `ui:PasswordBox` | `TextBox PasswordChar="●" Classes="revealPasswordButton"` |
+| `Appearance="Primary"` | `Classes="accent"` |
+| `ui:FluentWindow` + Mica | `Window` à barre de titre native (pas de Mica hors Windows) |
+
+Vérification : `MURALIS_UI_SNAPSHOTS=<dossier> dotnet test tests/Muralis.Desktop.Tests`, puis lire les PNG — sans ouvrir de fenêtre sur le bureau de l'utilisateur.
+
 ## Workflow de vérification (pour Claude Code)
 
 Après toute modification visuelle significative :
