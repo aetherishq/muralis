@@ -23,9 +23,8 @@ public sealed class XdgAutostartTests : IDisposable
 
         autostart.SetEnabled(true);
         Assert.True(autostart.IsEnabled());
-        string entry = File.ReadAllText(EntryPath);
-        Assert.Contains("Exec=\"/opt/muralis/muralis\" --minimized", entry);
-        Assert.Contains($"Icon={IconPath}\n", entry);
+        Assert.Contains("Exec=\"/opt/muralis/muralis\" --minimized", File.ReadAllText(EntryPath));
+        Assert.Equal(IconPath.Replace("\\", "\\\\"), IconValue()); // \\ est échappé, comme le veut la spécification
         byte[] png = File.ReadAllBytes(IconPath);
         Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], png[..4]);
 
@@ -45,8 +44,11 @@ public sealed class XdgAutostartTests : IDisposable
 
         autostart.SetEnabled(true);
 
-        Assert.Contains("Icon=muralis\n", File.ReadAllText(EntryPath));
+        Assert.Equal("muralis", IconValue());
     }
+
+    private string IconValue() =>
+        File.ReadAllLines(EntryPath).Single(l => l.StartsWith("Icon=", StringComparison.Ordinal))["Icon=".Length..];
 
     [Fact]
     public void QuoteExec_EscapesReservedCharacters() =>
