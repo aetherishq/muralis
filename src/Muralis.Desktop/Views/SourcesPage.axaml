@@ -1,0 +1,214 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:vm="using:Muralis.ViewModels"
+             xmlns:models="using:Muralis.Models"
+             xmlns:src="using:Muralis.Services.Sources"
+             xmlns:res="using:Muralis.Resources"
+             x:Class="Muralis.Desktop.Views.SourcesPage"
+             x:DataType="vm:SettingsViewModel">
+
+  <ScrollViewer>
+    <StackPanel MaxWidth="1000" Margin="36,24">
+      <TextBlock Margin="0,0,0,24"
+                 Theme="{StaticResource TitleTextBlockStyle}"
+                 Text="{x:Static res:Strings.Sources_Title}" />
+
+      <TextBlock Margin="0,0,0,8"
+                 Theme="{StaticResource BodyStrongTextBlockStyle}"
+                 Text="{x:Static res:Strings.Sources_SectionAdded}" />
+
+      <!-- Une card par source : globe, nom, URL en ellipsis, Retirer dans le header ;
+           dépliée, la card permet d'éditer la config. -->
+      <ItemsControl ItemsSource="{Binding Sources.Sources}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="models:WallpaperSourceConfig">
+            <ui:FASettingsExpander Margin="0,0,0,4"
+                                   Header="{Binding Name}"
+                                   Description="{Binding RequestUrl}">
+              <ui:FASettingsExpander.IconSource>
+                <ui:FASymbolIconSource Symbol="Globe" />
+              </ui:FASettingsExpander.IconSource>
+              <ui:FASettingsExpander.Footer>
+                <Button Content="{x:Static res:Strings.Sources_Remove}"
+                        Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).Sources.RemoveCommand}"
+                        CommandParameter="{Binding}" />
+              </ui:FASettingsExpander.Footer>
+
+              <ui:FASettingsExpanderItem>
+                <StackPanel Spacing="8">
+                  <TextBox PlaceholderText="{x:Static res:Strings.Sources_PlaceholderName}" Text="{Binding Name}" />
+
+                  <!-- Wallhaven : formulaire typé, l'URL est construite à la requête. -->
+                  <StackPanel Spacing="8" IsVisible="{Binding IsWallhaven}">
+                    <StackPanel>
+                      <TextBox PlaceholderText="{x:Static res:Strings.Wallhaven_TagsPlaceholder}" Text="{Binding Wallhaven.Tags}" />
+                      <TextBlock Margin="4,4,4,0"
+                                 Theme="{StaticResource CaptionTextBlockStyle}"
+                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                 TextWrapping="Wrap"
+                                 Text="{x:Static res:Strings.Wallhaven_TagsCaption}" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*">
+                      <StackPanel Grid.Column="0">
+                        <TextBlock Margin="0,0,0,4"
+                                   Theme="{StaticResource CaptionTextBlockStyle}"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="{x:Static res:Strings.Wallhaven_Categories}" />
+                        <CheckBox Content="{x:Static res:Strings.Wallhaven_CategoryGeneral}" IsChecked="{Binding Wallhaven.CategoryGeneral}" />
+                        <CheckBox Content="{x:Static res:Strings.Wallhaven_CategoryAnime}" IsChecked="{Binding Wallhaven.CategoryAnime}" />
+                        <CheckBox Content="{x:Static res:Strings.Wallhaven_CategoryPeople}" IsChecked="{Binding Wallhaven.CategoryPeople}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Margin="0,0,0,4"
+                                   Theme="{StaticResource CaptionTextBlockStyle}"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="{x:Static res:Strings.Wallhaven_Purity}" />
+                        <CheckBox Content="{x:Static res:Strings.Wallhaven_PuritySfw}" IsChecked="{Binding Wallhaven.PuritySfw}" />
+                        <CheckBox Content="{x:Static res:Strings.Wallhaven_PuritySketchy}" IsChecked="{Binding Wallhaven.PuritySketchy}" />
+                        <CheckBox Content="{x:Static res:Strings.Wallhaven_PurityNsfw}" IsChecked="{Binding Wallhaven.PurityNsfw}" />
+                      </StackPanel>
+                    </Grid>
+                    <ui:FAInfoBar Severity="Warning"
+                                  IsClosable="False"
+                                  IsOpen="{Binding Wallhaven.PurityNsfw, Mode=OneWay, FallbackValue=False}"
+                                  Message="{x:Static res:Strings.Wallhaven_NsfwKeyWarning}" />
+                    <StackPanel>
+                      <ToggleSwitch Content="{x:Static res:Strings.Wallhaven_AutoFit}"
+                                    IsChecked="{Binding Wallhaven.AutoFitScreen}" />
+                      <TextBlock Margin="4,0,4,0"
+                                 Theme="{StaticResource CaptionTextBlockStyle}"
+                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                 TextWrapping="Wrap"
+                                 Text="{x:Static res:Strings.Wallhaven_AutoFitDesc}" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,8,*" IsVisible="{Binding Wallhaven.ManualFit, FallbackValue=False}">
+                      <TextBox Grid.Column="0" PlaceholderText="{x:Static res:Strings.Wallhaven_AtLeastPlaceholder}" Text="{Binding Wallhaven.AtLeast}" />
+                      <TextBox Grid.Column="2" PlaceholderText="{x:Static res:Strings.Wallhaven_RatiosPlaceholder}" Text="{Binding Wallhaven.Ratios}" />
+                    </Grid>
+                  </StackPanel>
+
+                  <!-- Autres sources : configuration brute URL + chemin JSON. -->
+                  <StackPanel Spacing="8" IsVisible="{Binding ShowRawConfig}">
+                    <TextBox PlaceholderText="{x:Static res:Strings.Sources_PlaceholderUrl}" Text="{Binding RequestUrl}" />
+                    <TextBox PlaceholderText="{x:Static res:Strings.Sources_PlaceholderJsonPath}" Text="{Binding ImageUrlJsonPath}" />
+                  </StackPanel>
+
+                  <!-- En-tête/clé par instance : sources personnalisées uniquement — les
+                       presets connus partagent la clé de Paramètres > Clés API. -->
+                  <Grid ColumnDefinitions="*,8,*" IsVisible="{Binding IsCustom}">
+                    <TextBox Grid.Column="0" PlaceholderText="{x:Static res:Strings.Sources_PlaceholderHeader}" Text="{Binding ApiKeyHeader}" />
+                    <TextBox Grid.Column="2"
+                             PasswordChar="●"
+                             Classes="revealPasswordButton"
+                             PlaceholderText="{x:Static res:Strings.Sources_PlaceholderKey}"
+                             Text="{Binding ApiKey}" />
+                  </Grid>
+
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="{x:Static res:Strings.Sources_SaveChanges}"
+                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).Sources.UpdateCommand}"
+                            CommandParameter="{Binding}" />
+                    <Button Content="{x:Static res:Strings.Sources_Duplicate}"
+                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).Sources.DuplicateCommand}"
+                            CommandParameter="{Binding}" />
+                  </StackPanel>
+                </StackPanel>
+              </ui:FASettingsExpanderItem>
+            </ui:FASettingsExpander>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- État vide -->
+      <Border IsVisible="{Binding Sources.HasNoSources}"
+              Padding="16"
+              CornerRadius="4"
+              Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+              BorderThickness="1">
+        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                   Text="{x:Static res:Strings.Sources_EmptyState}" />
+      </Border>
+
+      <TextBlock Margin="0,24,0,8"
+                 Theme="{StaticResource BodyStrongTextBlockStyle}"
+                 Text="{x:Static res:Strings.Sources_SectionAdd}" />
+
+      <ui:FASettingsExpander Margin="0,0,0,4"
+                             Header="{x:Static res:Strings.Sources_CatalogTitle}"
+                             Description="{x:Static res:Strings.Sources_CatalogDesc}">
+        <ui:FASettingsExpander.IconSource>
+          <ui:FASymbolIconSource Symbol="Library" />
+        </ui:FASettingsExpander.IconSource>
+        <ui:FASettingsExpander.Footer>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ComboBox MinWidth="240"
+                      ItemsSource="{Binding Sources.AvailablePresets}"
+                      SelectedItem="{Binding Sources.SelectedPreset}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="src:SourcePreset">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Content="{x:Static res:Strings.Common_Add}"
+                    Command="{Binding Sources.AddPresetCommand}" />
+          </StackPanel>
+        </ui:FASettingsExpander.Footer>
+      </ui:FASettingsExpander>
+
+      <!-- Aide du preset sélectionné -->
+      <TextBlock Margin="4,4,4,8"
+                 Theme="{StaticResource CaptionTextBlockStyle}"
+                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                 TextWrapping="Wrap"
+                 Text="{Binding Sources.PresetNote}"
+                 IsVisible="{Binding Sources.ShowPresetNote}" />
+
+      <!-- Formulaire replié par défaut (DESIGN.md — ne pas étaler les 5 champs). -->
+      <ui:FASettingsExpander Margin="0,0,0,4"
+                             Header="{x:Static res:Strings.Sources_CustomTitle}"
+                             Description="{x:Static res:Strings.Sources_CustomDesc}">
+        <ui:FASettingsExpander.IconSource>
+          <ui:FASymbolIconSource Symbol="Add" />
+        </ui:FASettingsExpander.IconSource>
+
+        <ui:FASettingsExpanderItem>
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock VerticalAlignment="Center"
+                         Theme="{StaticResource CaptionTextBlockStyle}"
+                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                         Text="{x:Static res:Strings.Sources_KindCaption}" />
+              <ComboBox MinWidth="240"
+                        ItemsSource="{Binding Sources.KindOptions}"
+                        SelectedItem="{Binding Sources.SelectedKind}" />
+            </StackPanel>
+            <TextBox PlaceholderText="{x:Static res:Strings.Sources_PlaceholderName}" Text="{Binding Sources.CustomName}" />
+            <TextBox PlaceholderText="{x:Static res:Strings.Sources_PlaceholderUrl}" Text="{Binding Sources.CustomUrl}" />
+            <TextBox PlaceholderText="{x:Static res:Strings.Sources_PlaceholderJsonPath}" Text="{Binding Sources.CustomJsonPath}" />
+            <Grid ColumnDefinitions="*,8,*">
+              <TextBox Grid.Column="0" PlaceholderText="{x:Static res:Strings.Sources_PlaceholderHeader}" Text="{Binding Sources.CustomApiKeyHeader}" />
+              <TextBox Grid.Column="2"
+                       PasswordChar="●"
+                       Classes="revealPasswordButton"
+                       PlaceholderText="{x:Static res:Strings.Sources_PlaceholderKey}"
+                       Text="{Binding Sources.CustomApiKey}" />
+            </Grid>
+            <Button HorizontalAlignment="Left"
+                    Content="{x:Static res:Strings.Sources_AddCustom}"
+                    Command="{Binding Sources.AddCustomCommand}" />
+          </StackPanel>
+        </ui:FASettingsExpanderItem>
+      </ui:FASettingsExpander>
+
+      <!-- Retour d'action (ajout/retrait/erreur de saisie) -->
+      <TextBlock Margin="4,8,4,0"
+                 Theme="{StaticResource CaptionTextBlockStyle}"
+                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                 Text="{Binding Sources.StatusMessage}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,56 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:FluentAvalonia.UI.Controls"
+        xmlns:vm="using:Muralis.ViewModels"
+        xmlns:res="using:Muralis.Resources"
+        x:Class="Muralis.Desktop.Views.SettingsWindow"
+        x:DataType="vm:SettingsViewModel"
+        Title="Muralis"
+        Icon="avares://muralis/Assets/muralis.ico"
+        Width="1100" Height="700"
+        MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+
+  <!-- Pane gauche fixe façon Paramètres Windows 11 (DESIGN.md — Navigation). Barre de titre
+       native : sous Linux, c'est le gestionnaire de fenêtres qui la dessine.
+       La page est hébergée À CÔTÉ du NavigationView, pas dans son Content : FluentAvalonia
+       n'expose pas ce contenu à l'accessibilité (AT-SPI), une page hébergée dedans serait
+       invisible pour un lecteur d'écran. Le cadre reprend les ressources du NavigationView. -->
+  <Grid ColumnDefinitions="220,*">
+  <ui:FANavigationView x:Name="Navigation"
+                       Grid.Column="0"
+                       PaneDisplayMode="Left"
+                       OpenPaneLength="220"
+                       IsBackButtonVisible="False"
+                       IsPaneToggleButtonVisible="False"
+                       IsSettingsVisible="False">
+    <ui:FANavigationView.MenuItems>
+      <ui:FANavigationViewItem Content="{x:Static res:Strings.Nav_Wallpapers}" Tag="wallpapers">
+        <ui:FANavigationViewItem.IconSource>
+          <ui:FASymbolIconSource Symbol="Image" />
+        </ui:FANavigationViewItem.IconSource>
+      </ui:FANavigationViewItem>
+      <ui:FANavigationViewItem Content="{x:Static res:Strings.Nav_WebSources}" Tag="sources">
+        <ui:FANavigationViewItem.IconSource>
+          <ui:FASymbolIconSource Symbol="Globe" />
+        </ui:FANavigationViewItem.IconSource>
+      </ui:FANavigationViewItem>
+    </ui:FANavigationView.MenuItems>
+    <ui:FANavigationView.FooterMenuItems>
+      <ui:FANavigationViewItem Content="{x:Static res:Strings.Nav_Settings}" Tag="settings">
+        <ui:FANavigationViewItem.IconSource>
+          <ui:FASymbolIconSource Symbol="Settings" />
+        </ui:FANavigationViewItem.IconSource>
+      </ui:FANavigationViewItem>
+    </ui:FANavigationView.FooterMenuItems>
+  </ui:FANavigationView>
+  <Border Grid.Column="1"
+          Background="{DynamicResource NavigationViewContentBackground}"
+          BorderBrush="{DynamicResource NavigationViewContentGridBorderBrush}"
+          BorderThickness="{DynamicResource NavigationViewContentGridBorderThickness}"
+          CornerRadius="{DynamicResource NavigationViewContentGridCornerRadius}"
+          ClipToBounds="True">
+    <ContentControl x:Name="PageHost" />
+  </Border>
+  </Grid>
+</Window>

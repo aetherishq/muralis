@@ -27,10 +27,15 @@
     <PackageReference Include="Avalonia" Version="12.2.1" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageReference Include="FluentAvaloniaUI" Version="3.1.0" />
   </ItemGroup>
 
   <ItemGroup>
     <AvaloniaResource Include="..\Muralis\Assets\muralis.ico" Link="Assets\muralis.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Muralis.Desktop.Tests" />
   </ItemGroup>
 
 </Project>

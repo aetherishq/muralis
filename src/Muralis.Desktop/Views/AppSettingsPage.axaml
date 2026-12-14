@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:vm="using:Muralis.ViewModels"
+             xmlns:res="using:Muralis.Resources"
+             x:Class="Muralis.Desktop.Views.AppSettingsPage"
+             x:DataType="vm:SettingsViewModel">
+
+  <!-- Pas de card « pause en plein écran » : écart assumé sous Linux (AGENTS.md). -->
+  <ScrollViewer>
+    <StackPanel MaxWidth="1000" Margin="36,24">
+      <TextBlock Margin="0,0,0,24"
+                 Theme="{StaticResource TitleTextBlockStyle}"
+                 Text="{x:Static res:Strings.Settings_Title}" />
+
+      <ui:FASettingsExpander Margin="0,0,0,4"
+                             Header="{x:Static res:PlatformText.Settings_StartupTitle}"
+                             Description="{x:Static res:Strings.Settings_StartupDesc}">
+        <ui:FASettingsExpander.IconSource>
+          <ui:FASymbolIconSource Symbol="Play" />
+        </ui:FASettingsExpander.IconSource>
+        <ui:FASettingsExpander.Footer>
+          <ToggleSwitch AutomationProperties.Name="{x:Static res:PlatformText.Settings_StartupTitle}" IsChecked="{Binding AppSettings.StartWithWindows}" OnContent="" OffContent="" />
+        </ui:FASettingsExpander.Footer>
+      </ui:FASettingsExpander>
+
+      <ui:FASettingsExpander Margin="0,0,0,4"
+                             Header="{x:Static res:Strings.Settings_LanguageTitle}"
+                             Description="{x:Static res:PlatformText.Settings_LanguageDesc}">
+        <ui:FASettingsExpander.IconSource>
+          <ui:FASymbolIconSource Symbol="Globe" />
+        </ui:FASettingsExpander.IconSource>
+        <ui:FASettingsExpander.Footer>
+          <ComboBox AutomationProperties.Name="{x:Static res:Strings.Settings_LanguageTitle}" MinWidth="200"
+                    ItemsSource="{Binding AppSettings.LanguageOptions}"
+                    SelectedItem="{Binding AppSettings.SelectedLanguage}" />
+        </ui:FASettingsExpander.Footer>
+      </ui:FASettingsExpander>
+
+      <ui:FASettingsExpander Margin="0,0,0,4"
+                             Header="{x:Static res:Strings.Settings_ThemeTitle}"
+                             Description="{x:Static res:PlatformText.Settings_ThemeDesc}">
+        <ui:FASettingsExpander.IconSource>
+          <ui:FASymbolIconSource Symbol="DarkTheme" />
+        </ui:FASettingsExpander.IconSource>
+        <ui:FASettingsExpander.Footer>
+          <ComboBox AutomationProperties.Name="{x:Static res:Strings.Settings_ThemeTitle}" MinWidth="200"
+                    ItemsSource="{Binding AppSettings.ThemeOptions}"
+                    SelectedItem="{Binding AppSettings.SelectedTheme}" />
+        </ui:FASettingsExpander.Footer>
+      </ui:FASettingsExpander>
+
+      <ui:FASettingsExpander Header="{x:Static res:Strings.Settings_SaveDirTitle}"
+                             Description="{Binding AppSettings.SaveDirectory}">
+        <ui:FASettingsExpander.IconSource>
+          <ui:FASymbolIconSource Symbol="Folder" />
+        </ui:FASettingsExpander.IconSource>
+        <ui:FASettingsExpander.Footer>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{x:Static res:Strings.Common_Browse}"
+                    Command="{Binding AppSettings.BrowseSaveDirectoryCommand}" />
+            <Button Content="{x:Static res:Strings.Settings_OpenFolder}"
+                    Command="{Binding AppSettings.OpenSaveDirectoryCommand}" />
+          </StackPanel>
+        </ui:FASettingsExpander.Footer>
+      </ui:FASettingsExpander>
+
+      <TextBlock Margin="0,24,0,8"
+                 Theme="{StaticResource BodyStrongTextBlockStyle}"
+                 Text="{x:Static res:Strings.Settings_SectionApiKeys}" />
+
+      <!-- Clé enregistrée dans le trousseau de la session (SecretServiceProtector). -->
+      <ui:FASettingsExpander Header="Wallhaven"
+                             Description="{x:Static res:Strings.Settings_WallhavenKeyDesc}">
+        <ui:FASettingsExpander.IconSource>
+          <ui:FASymbolIconSource Symbol="Keyboard" />
+        </ui:FASettingsExpander.IconSource>
+        <ui:FASettingsExpander.Footer>
+          <TextBox AutomationProperties.Name="{x:Static res:Strings.Settings_SectionApiKeys}" Width="320"
+                   PasswordChar="●"
+                   Classes="revealPasswordButton"
+                   Text="{Binding AppSettings.WallhavenApiKey}" />
+        </ui:FASettingsExpander.Footer>
+      </ui:FASettingsExpander>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

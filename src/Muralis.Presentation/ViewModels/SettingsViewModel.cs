@@ -25,6 +25,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     private IReadOnlyList<MonitorInfo> _monitors = [];
 
+    /// <summary>Faux quand le bureau ne sait pas étendre une image sur tous les écrans (KDE).</summary>
+    private readonly bool _supportsSpan;
+
     /// <summary>Device paths dont la config a été reprise par un écran branché sur un autre
     /// port (même identifiant matériel) : remplacés, pas conservés, au prochain « Appliquer ».</summary>
     private readonly HashSet<string> _adoptedDeviceIds = [];
@@ -38,8 +41,10 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         AppSettingsViewModel appSettings,
         SourcesViewModel sources,
         IFileDialogs dialogs,
-        IThumbnailLoader thumbnails)
+        IThumbnailLoader thumbnails,
+        bool supportsSpan = true)
     {
+        _supportsSpan = supportsSpan;
         _dialogs = dialogs;
         _thumbnails = thumbnails;
         _configService = configService;
@@ -190,7 +195,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         }
 
         SelectedScreen = Screens.FirstOrDefault();
-        UnifiedScreen = new ScreenSettingsViewModel(config.UnifiedConfig, Sources.EditorRandomOptions, Sources.EditorDailyOptions, _dialogs, _thumbnails);
+        UnifiedScreen = new ScreenSettingsViewModel(config.UnifiedConfig, Sources.EditorRandomOptions, Sources.EditorDailyOptions, _dialogs, _thumbnails, _supportsSpan);
     }
 
     private ScreenConfig? Adopt(ScreenConfig? match, MonitorInfo monitor)
@@ -236,7 +241,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             // Rien n'est appliqué si la config n'a pas pu être persistée : l'état affiché
             // et l'état au prochain démarrage divergeraient.
             Log.Error("Apply: saving the configuration failed", ex);
-            StatusMessage = Strings.Status_ApplyFailed;
+            StatusMessage = PlatformText.Status_ApplyFailed;
             return;
         }
 
@@ -248,7 +253,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         RefreshCurrentWallpapers();
 
         StatusMessage = report.Failed > 0
-            ? string.Format(Strings.Status_AppliedPartialFormat, report.Failed)
+            ? string.Format(PlatformText.Status_AppliedPartialFormat, report.Failed)
             : string.Format(UnifiedMode ? Strings.Status_AppliedUnifiedFormat : Strings.Status_AppliedFormat, _monitors.Count);
     }
 

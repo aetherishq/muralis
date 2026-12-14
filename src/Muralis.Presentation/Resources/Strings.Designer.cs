@@ -39,6 +39,7 @@ public static class Strings
     public static string Nav_Wallpapers => Get(nameof(Nav_Wallpapers));
     public static string Nav_WebSources => Get(nameof(Nav_WebSources));
     public static string Option_System => Get(nameof(Option_System));
+    public static string Option_SystemLinux => Get(nameof(Option_SystemLinux));
     public static string Preset_BingNote => Get(nameof(Preset_BingNote));
     public static string Preset_WallhavenNote => Get(nameof(Preset_WallhavenNote));
     public static string Screen_AllScreens => Get(nameof(Screen_AllScreens));
@@ -50,13 +51,16 @@ public static class Strings
     public static string Screen_UnitMinutes => Get(nameof(Screen_UnitMinutes));
     public static string Screen_UnitSeconds => Get(nameof(Screen_UnitSeconds));
     public static string Settings_LanguageDesc => Get(nameof(Settings_LanguageDesc));
+    public static string Settings_LanguageDescLinux => Get(nameof(Settings_LanguageDescLinux));
     public static string Settings_LanguageTitle => Get(nameof(Settings_LanguageTitle));
     public static string Settings_OpenFolder => Get(nameof(Settings_OpenFolder));
     public static string Settings_SaveDirTitle => Get(nameof(Settings_SaveDirTitle));
     public static string Settings_SectionApiKeys => Get(nameof(Settings_SectionApiKeys));
     public static string Settings_StartupDesc => Get(nameof(Settings_StartupDesc));
     public static string Settings_StartupTitle => Get(nameof(Settings_StartupTitle));
+    public static string Settings_StartupTitleLinux => Get(nameof(Settings_StartupTitleLinux));
     public static string Settings_ThemeDesc => Get(nameof(Settings_ThemeDesc));
+    public static string Settings_ThemeDescLinux => Get(nameof(Settings_ThemeDescLinux));
     public static string Settings_ThemeTitle => Get(nameof(Settings_ThemeTitle));
     public static string Settings_Title => Get(nameof(Settings_Title));
     public static string Settings_WallhavenKeyDesc => Get(nameof(Settings_WallhavenKeyDesc));
@@ -84,8 +88,10 @@ public static class Strings
     public static string Status_AddedNoHeaderFormat => Get(nameof(Status_AddedNoHeaderFormat));
     public static string Status_AppliedFormat => Get(nameof(Status_AppliedFormat));
     public static string Status_AppliedPartialFormat => Get(nameof(Status_AppliedPartialFormat));
+    public static string Status_AppliedPartialFormatLinux => Get(nameof(Status_AppliedPartialFormatLinux));
     public static string Status_AppliedUnifiedFormat => Get(nameof(Status_AppliedUnifiedFormat));
     public static string Status_ApplyFailed => Get(nameof(Status_ApplyFailed));
+    public static string Status_ApplyFailedLinux => Get(nameof(Status_ApplyFailedLinux));
     public static string Status_CustomInvalid => Get(nameof(Status_CustomInvalid));
     public static string Status_FailedFormat => Get(nameof(Status_FailedFormat));
     public static string Status_FetchFailedReasonFormat => Get(nameof(Status_FetchFailedReasonFormat));

@@ -28,3 +28,29 @@ public sealed class SaveCurrentMenuTests
     public void Entries_AreEmpty_WithoutWebImages() =>
         Assert.Empty(SaveCurrentMenu.Entries([], [Monitor("A", 0)]));
 }
+
+public sealed class PlatformCapabilityTests
+{
+    [Fact]
+    public void UnifiedTarget_HidesSpan_WhenTheDesktopCannotSpan()
+    {
+        var sources = new ViewModels.SourcesViewModel(new ConfigService(Path.Combine(Path.GetTempPath(), "muralis-tests-" + Guid.NewGuid().ToString("N"))));
+        var config = new ScreenConfig { DisplayMode = DesktopWallpaperPosition.Span };
+
+        var withSpan = new ViewModels.ScreenSettingsViewModel(config, sources.EditorRandomOptions, sources.EditorDailyOptions, new FakeFileDialogs(), new FakeThumbnailLoader());
+        var withoutSpan = new ViewModels.ScreenSettingsViewModel(config, sources.EditorRandomOptions, sources.EditorDailyOptions, new FakeFileDialogs(), new FakeThumbnailLoader(), includeSpan: false);
+
+        Assert.Contains(withSpan.AvailableModes, m => m.Value == DesktopWallpaperPosition.Span);
+        Assert.DoesNotContain(withoutSpan.AvailableModes, m => m.Value == DesktopWallpaperPosition.Span);
+        Assert.Equal(DesktopWallpaperPosition.Fill, withoutSpan.SelectedMode.Value); // span persisté : repli sur Fill
+    }
+
+    [Fact]
+    public void PlatformText_UsesTheNeutralVariant_OutsideWindows()
+    {
+        if (OperatingSystem.IsWindows())
+            Assert.Equal(Strings.Option_System, PlatformText.Option_System);
+        else
+            Assert.Equal(Strings.Option_SystemLinux, PlatformText.Option_System);
+    }
+}

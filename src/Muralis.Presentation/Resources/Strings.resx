@@ -116,7 +116,9 @@
   <!-- Statuts barre Appliquer -->
   <data name="Status_FetchFailedReasonFormat"><value>Source “{0}”: could not fetch an image ({1}) — current wallpaper kept.</value></data>
   <data name="Status_AppliedPartialFormat"><value>Applied, but {0} image(s) could not be set — slideshows restarted. Details are in the log (%LocalAppData%\Muralis\logs).</value></data>
+  <data name="Status_AppliedPartialFormatLinux"><value>Applied, but {0} image(s) could not be set — slideshows restarted. Details are in the log (~/.local/share/Muralis/logs).</value></data>
   <data name="Status_ApplyFailed"><value>Could not apply the wallpaper. Details are in the log (%LocalAppData%\Muralis\logs).</value></data>
+  <data name="Status_ApplyFailedLinux"><value>Could not apply the wallpaper. Details are in the log (~/.local/share/Muralis/logs).</value></data>
   <data name="FetchFailure_Timeout"><value>timed out</value></data>
   <data name="FetchFailure_Network"><value>network error</value></data>
   <data name="FetchFailure_HttpFormat"><value>HTTP {0}</value></data>
@@ -135,14 +137,17 @@
   <!-- Page Paramètres -->
   <data name="Settings_Title"><value>Settings</value></data>
   <data name="Settings_StartupTitle"><value>Start with Windows</value></data>
+  <data name="Settings_StartupTitleLinux"><value>Start when I sign in</value></data>
   <data name="Settings_StartupDesc"><value>Starts in the notification area, without opening a window</value></data>
   <data name="AppSettings_PauseFullscreen"><value>Pause wallpaper changes during games and full-screen apps</value></data>
   <data name="AppSettings_PauseFullscreenDesc"><value>The wallpaper changes as soon as you leave the app.</value></data>
   <data name="AppSettings_PauseFullscreenHelp"><value>Since a recent Windows update, applying a wallpaper can cause a brief stutter. Muralis waits until no full-screen app (game, video, presentation) is in the foreground before changing it.</value></data>
   <data name="Settings_LanguageTitle"><value>Language</value></data>
   <data name="Settings_LanguageDesc"><value>Follow Windows, or force French or English</value></data>
+  <data name="Settings_LanguageDescLinux"><value>Follow the system, or force French or English</value></data>
   <data name="Settings_ThemeTitle"><value>Theme</value></data>
   <data name="Settings_ThemeDesc"><value>Follow Windows, or force dark or light mode</value></data>
+  <data name="Settings_ThemeDescLinux"><value>Follow the system, or force dark or light mode</value></data>
   <data name="Settings_SaveDirTitle"><value>Save folder</value></data>
   <data name="Settings_OpenFolder"><value>Open</value></data>
   <data name="Screen_SaveTooltip"><value>Save this wallpaper</value></data>
@@ -150,6 +155,7 @@
   <data name="Settings_SectionApiKeys"><value>API keys</value></data>
   <data name="Settings_WallhavenKeyDesc"><value>Shared by every Wallhaven source; required for NSFW content</value></data>
   <data name="Option_System"><value>System (Windows)</value></data>
+  <data name="Option_SystemLinux"><value>System</value></data>
   <data name="Theme_Dark"><value>Dark</value></data>
   <data name="Theme_Light"><value>Light</value></data>
 
