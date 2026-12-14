@@ -70,13 +70,15 @@ public partial class ScreenSettingsViewModel : ObservableObject
         LoadFrom(config);
     }
 
-    /// <summary>Cible = tous les écrans (mode unifié). Span autorisé, miniatures en 16:9.</summary>
+    /// <summary>Cible = tous les écrans (mode unifié). Span autorisé si le bureau le prend en
+    /// charge (pas KDE), miniatures en 16:9.</summary>
     public ScreenSettingsViewModel(
         ScreenConfig config,
         ObservableCollection<SourceOption> sourceOptions,
         ObservableCollection<SourceOption> fixedSourceOptions,
         IFileDialogs dialogs,
-        IThumbnailLoader thumbnails)
+        IThumbnailLoader thumbnails,
+        bool includeSpan = true)
     {
         _monitor = null;
         _dialogs = dialogs;
@@ -88,7 +90,7 @@ public partial class ScreenSettingsViewModel : ObservableObject
         FixedSourceOptions = fixedSourceOptions;
         SourceOptions.CollectionChanged += (_, _) => EnsureSelectedSourceValid();
         FixedSourceOptions.CollectionChanged += (_, _) => EnsureSelectedFixedSourceValid();
-        AvailableModes = BuildModes(includeSpan: true);
+        AvailableModes = BuildModes(includeSpan);
         SetupThumbnailCell(16.0 / 9.0);
         LoadFrom(config);
     }

@@ -71,14 +71,14 @@ public partial class AppSettingsViewModel : ObservableObject, IDisposable
 
     public IReadOnlyList<ThemeOption> ThemeOptions { get; } =
     [
-        new(ThemePreference.System, Strings.Option_System),
+        new(ThemePreference.System, PlatformText.Option_System),
         new(ThemePreference.Dark, Strings.Theme_Dark),
         new(ThemePreference.Light, Strings.Theme_Light),
     ];
 
     public IReadOnlyList<LanguageOption> LanguageOptions { get; } =
     [
-        new(null, Strings.Option_System),
+        new(null, PlatformText.Option_System),
         new("fr", "Français"),
         new("en", "English"),
     ];
