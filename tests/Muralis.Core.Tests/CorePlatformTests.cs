@@ -88,12 +88,16 @@ public sealed class CorePlatformTests : IDisposable
     {
         var time = new FakeTimeProvider();
         var (slideshow, wallpapers, config) = LocalSlideshow(time);
+        // WallpaperApplied part une fois la pose finie (ApplyInProgress retombé) : avancer le
+        // temps dès l'image enregistrée laisserait le tick sauter une pose encore en cours.
+        int applied = 0;
+        slideshow.WallpaperApplied += () => Interlocked.Increment(ref applied);
 
         slideshow.Restart(config, [Monitor("A")]);
-        await WaitUntil(() => wallpapers.Applied.Count == 1);
+        await WaitUntil(() => Volatile.Read(ref applied) == 1);
 
         time.Advance(TimeSpan.FromMinutes(10));
-        await WaitUntil(() => wallpapers.Applied.Count == 2);
+        await WaitUntil(() => Volatile.Read(ref applied) == 2);
 
         Assert.Equal(["1.png", "2.png"], wallpapers.Applied.Select(a => Path.GetFileName(a.Path)));
         slideshow.Stop();
