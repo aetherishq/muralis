@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- App Avalonia multiplateforme (portage Linux, voir AGENTS.md). Tray-first comme l'app
+       WPF ; ViewModels et chaînes viennent de Muralis.Presentation. Bureau pris en charge à
+       ce jour : KDE Plasma 6 (Muralis.Linux). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Muralis.Desktop</RootNamespace>
+    <AssemblyName>muralis</AssemblyName>
+    <!-- Même version que l'app WPF (Muralis.csproj) : les bumper ensemble. -->
+    <Version>1.3.0</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationIcon>..\Muralis\Assets\muralis.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Muralis.Presentation\Muralis.Presentation.csproj" />
+    <ProjectReference Include="..\Muralis.Linux\Muralis.Linux.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Avalonia 12.2 embarque SkiaSharp 3.119.4, la version sur laquelle Muralis.Linux est
+         calé : monter les deux ensemble. -->
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="..\Muralis\Assets\muralis.ico" Link="Assets\muralis.ico" />
+  </ItemGroup>
+
+</Project>

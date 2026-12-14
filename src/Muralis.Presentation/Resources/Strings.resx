@@ -130,6 +130,7 @@
   <data name="Status_ImageSavedFormat"><value>Image saved: {0}</value></data>
   <data name="Status_ImageAlreadySavedFormat"><value>Already saved: {0}</value></data>
   <data name="Status_NothingToSave"><value>No web image is currently applied on this screen.</value></data>
+  <data name="Status_UnsupportedDesktop"><value>Muralis does not support this desktop yet (supported: KDE Plasma 6).</value></data>
 
   <!-- Page Paramètres -->
   <data name="Settings_Title"><value>Settings</value></data>

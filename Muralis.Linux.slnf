@@ -3,6 +3,7 @@
     "path": "Muralis.slnx",
     "projects": [
       "src/Muralis.Core/Muralis.Core.csproj",
+      "src/Muralis.Desktop/Muralis.Desktop.csproj",
       "src/Muralis.Linux/Muralis.Linux.csproj",
       "src/Muralis.Presentation/Muralis.Presentation.csproj",
       "tests/Muralis.Core.Tests/Muralis.Core.Tests.csproj",
