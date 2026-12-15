@@ -99,6 +99,7 @@ public static class Strings
     public static string Status_ImageSavedFormat => Get(nameof(Status_ImageSavedFormat));
     public static string Status_NameTakenFormat => Get(nameof(Status_NameTakenFormat));
     public static string Status_NothingToSave => Get(nameof(Status_NothingToSave));
+    public static string Status_OpenSavedFolder => Get(nameof(Status_OpenSavedFolder));
     public static string Status_RemovedFormat => Get(nameof(Status_RemovedFormat));
     public static string Status_SavedFormat => Get(nameof(Status_SavedFormat));
     public static string Status_SavedNoHeaderFormat => Get(nameof(Status_SavedNoHeaderFormat));

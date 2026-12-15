@@ -305,11 +305,21 @@
             BorderThickness="0,1,0,0"
             BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
       <Grid MaxWidth="1000" ColumnDefinitions="*,Auto">
-        <TextBlock Grid.Column="0"
-                   VerticalAlignment="Center"
-                   TextTrimming="CharacterEllipsis"
-                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                   Text="{Binding StatusMessage}" />
+        <!-- Grille alignée à gauche : le message se tronque si besoin, le lien le suit. -->
+        <Grid Grid.Column="0" HorizontalAlignment="Left" ColumnDefinitions="*,Auto">
+          <TextBlock Grid.Column="0"
+                     VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis"
+                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                     Text="{Binding StatusMessage}" />
+          <!-- Après « Enregistrer » depuis une miniature : ouvrir le dossier (#79). -->
+          <HyperlinkButton Grid.Column="1"
+                           Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           Content="{x:Static res:Strings.Status_OpenSavedFolder}"
+                           Command="{Binding OpenSavedFolderCommand}"
+                           IsVisible="{Binding CanOpenSavedFolder}" />
+        </Grid>
         <Button Grid.Column="1"
                 Classes="accent"
                 Content="{x:Static res:Strings.Common_Apply}"

@@ -129,7 +129,7 @@ La checkbox "Start when Windows starts" dans les settings doit lire son état de
 
 ### Services transverses
 
-- **`ImageSaveService`** — « Enregistrer le fond actuel » (tray ou sélecteur de moniteur) : copie l'image web affichée, avec son nom de fichier d'origine, vers `AppConfig.SaveDirectory` (null/vide = `Images\Muralis`). Depuis le tray, un clic sur la notification montre le fichier dans son dossier (#79). Sous Windows : `TrayBalloonTipClicked` de H.NotifyIcon, puis `explorer /select`. Sous Linux : action `default` de la notification D-Bus, puis `FileManager1.ShowItems`, avec `xdg-open` en repli.
+- **`ImageSaveService`** — « Enregistrer le fond actuel » (tray ou sélecteur de moniteur) : copie l'image web affichée, avec son nom de fichier d'origine, vers `AppConfig.SaveDirectory` (null/vide = `Images\Muralis`). Depuis le tray, un clic sur la notification montre le fichier dans son dossier (#79) ; depuis le sélecteur, c'est un lien « Ouvrir le dossier » dans la barre d'état (callback `showInFolder` de `SettingsViewModel`). Sous Windows : `TrayBalloonTipClicked` de H.NotifyIcon, puis `explorer /select`. Sous Linux : action `default` de la notification D-Bus, puis `FileManager1.ShowItems`, avec `xdg-open` en repli.
 - **`CacheMaintenanceService`** — entretien des caches d'images dans `%LocalAppData%\Muralis` : nettoyage des reliquats d'anciennes versions + plafonnement au démarrage, puis passe de plafond throttlée après chaque pose de fond (abonnée à `SlideshowService.WallpaperApplied`).
 
 ### Robustesse runtime (V1.2.3 → V1.3)

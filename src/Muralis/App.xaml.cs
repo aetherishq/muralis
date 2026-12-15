@@ -182,7 +182,7 @@ public partial class App : Application
             theme => _themeService!.Apply(theme, _settingsWindow), ApplyLanguage, TimeProvider.System);
         var sources = new SourcesViewModel(_configService!);
         _settingsViewModel = new SettingsViewModel(_configService!, _desktop!, _wallpaperService!, _slideshowService!, _imageSaveService!,
-            appSettings, sources, dialogs, new WpfThumbnailLoader());
+            appSettings, sources, dialogs, new WpfThumbnailLoader(), ShowInExplorer);
     }
 
     /// <summary>

@@ -151,7 +151,8 @@ public partial class App : Application
         var sources = new SourcesViewModel(_configService!);
         // Pas de span sur KDE (aucun équivalent natif) : l'option est masquée.
         _settingsViewModel = new SettingsViewModel(_configService!, _desktop!, _wallpaperService!, _slideshowService!,
-            _imageSaveService!, appSettings, sources, dialogs, _thumbnails, supportsSpan: false);
+            _imageSaveService!, appSettings, sources, dialogs, _thumbnails,
+            file => _ = FileManager.ShowItemAsync(file), supportsSpan: false);
     }
 
     private void ShowSettings()

@@ -22,6 +22,9 @@ public sealed class SettingsWindowTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "muralis-tests-" + Guid.NewGuid().ToString("N"));
 
+    /// <summary>Fichiers que la fenêtre a demandé de montrer dans le gestionnaire de fichiers.</summary>
+    private List<string> ShownInFolder { get; } = [];
+
     public SettingsWindowTests() => Directory.CreateDirectory(_dir);
 
     public void Dispose()
@@ -98,7 +101,8 @@ public sealed class SettingsWindowTests : IDisposable
         var dialogs = new AvaloniaFileDialogs(() => null);
         var appSettings = new AppSettingsViewModel(config, secrets, new FakeAutostart(), dialogs, _ => { }, _ => { }, TimeProvider.System);
         var vm = new SettingsViewModel(config, desktop, wallpapers, slideshow, new ImageSaveService(config, slideshow, fetcher),
-            appSettings, new SourcesViewModel(config), dialogs, new AvaloniaThumbnailLoader(), supportsSpan: false);
+            appSettings, new SourcesViewModel(config), dialogs, new AvaloniaThumbnailLoader(),
+            file => ShownInFolder.Add(file), supportsSpan: false);
         var window = new SettingsWindow(vm, () => true);
         return (window, vm, config);
     }
@@ -209,6 +213,33 @@ public sealed class SettingsWindowTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Assert.False(Overlay(items[0]).IsVisible);
         Assert.False(Overlay(items[1]).GetVisualDescendants().OfType<Button>().Single().IsEffectivelyVisible);
+        window.Close();
+    }
+
+    /// <summary>#79 : après un enregistrement depuis une miniature, la barre d'état propose
+    /// d'ouvrir le dossier ; tout nouveau message retire le lien.</summary>
+    [AvaloniaFact]
+    public void StatusBar_OffersToOpenTheSavedFolder()
+    {
+        var (window, vm, _) = NewWindow();
+        window.Show();
+        var link = window.GetVisualDescendants().OfType<HyperlinkButton>().Single();
+        Assert.False(link.IsEffectivelyVisible);
+
+        string saved = Path.Combine(_dir, "saved", "image.jpg");
+        vm.StatusMessage = "Image saved: image.jpg";
+        vm.SavedFile = saved;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(link.IsEffectivelyVisible);
+        Snapshot(window, "wallpapers-saved-link");
+
+        link.Command!.Execute(link.CommandParameter);
+        Assert.Equal([saved], ShownInFolder);
+
+        vm.StatusMessage = "Applied to 3 screen(s).";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(vm.SavedFile);
+        Assert.False(link.IsEffectivelyVisible);
         window.Close();
     }
 
