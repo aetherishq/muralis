@@ -34,6 +34,10 @@ public partial class App : Application
     private WallpaperService? _wallpaperService;
     private ImageSaveService? _imageSaveService;
 
+    /// <summary>Fichier que montre un clic sur la dernière notification (enregistrement réussi),
+    /// null sinon (#79).</summary>
+    private string? _notifiedFile;
+
     /// <summary>Disposition d'écrans sur laquelle tournent les fonds (#42).</summary>
     private IReadOnlyList<MonitorInfo> _monitors = [];
 
@@ -178,7 +182,7 @@ public partial class App : Application
             theme => _themeService!.Apply(theme, _settingsWindow), ApplyLanguage, TimeProvider.System);
         var sources = new SourcesViewModel(_configService!);
         _settingsViewModel = new SettingsViewModel(_configService!, _desktop!, _wallpaperService!, _slideshowService!, _imageSaveService!,
-            appSettings, sources, dialogs, new WpfThumbnailLoader());
+            appSettings, sources, dialogs, new WpfThumbnailLoader(), ShowInExplorer);
     }
 
     /// <summary>
@@ -244,6 +248,11 @@ public partial class App : Application
             ContextMenu = menu,
         };
         tray.TrayMouseDoubleClick += (_, _) => ShowSettings();
+        tray.TrayBalloonTipClicked += (_, _) =>
+        {
+            if (_notifiedFile is { } file)
+                ShowInExplorer(file);
+        };
         tray.ForceCreate();
         return tray;
     }
@@ -257,8 +266,27 @@ public partial class App : Application
         foreach (var entry in entries)
         {
             var item = new System.Windows.Controls.MenuItem { Header = entry.Label };
-            item.Click += (_, _) => _tray?.ShowNotification("Muralis", SaveCurrentMenu.Save(_imageSaveService!, entry.DeviceId));
+            item.Click += (_, _) =>
+            {
+                var result = SaveCurrentMenu.Save(_imageSaveService!, entry.DeviceId);
+                _notifiedFile = result.SavedFile;
+                _tray?.ShowNotification("Muralis", result.Message);
+            };
             saveItem.Items.Add(item);
+        }
+    }
+
+    /// <summary>Ouvre l'Explorateur sur le dossier, fichier sélectionné.</summary>
+    private static void ShowInExplorer(string file)
+    {
+        try
+        {
+            using var process = System.Diagnostics.Process.Start(
+                new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{file}\"") { UseShellExecute = false });
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Cannot show '{file}' in Explorer", ex);
         }
     }
 

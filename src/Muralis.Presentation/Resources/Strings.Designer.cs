@@ -97,8 +97,10 @@ public static class Strings
     public static string Status_FetchFailedReasonFormat => Get(nameof(Status_FetchFailedReasonFormat));
     public static string Status_ImageAlreadySavedFormat => Get(nameof(Status_ImageAlreadySavedFormat));
     public static string Status_ImageSavedFormat => Get(nameof(Status_ImageSavedFormat));
+    public static string Status_ModeCopiedFormat => Get(nameof(Status_ModeCopiedFormat));
     public static string Status_NameTakenFormat => Get(nameof(Status_NameTakenFormat));
     public static string Status_NothingToSave => Get(nameof(Status_NothingToSave));
+    public static string Status_OpenSavedFolder => Get(nameof(Status_OpenSavedFolder));
     public static string Status_RemovedFormat => Get(nameof(Status_RemovedFormat));
     public static string Status_SavedFormat => Get(nameof(Status_SavedFormat));
     public static string Status_SavedNoHeaderFormat => Get(nameof(Status_SavedNoHeaderFormat));
@@ -125,6 +127,7 @@ public static class Strings
     public static string Wallhaven_RatiosPlaceholder => Get(nameof(Wallhaven_RatiosPlaceholder));
     public static string Wallhaven_TagsCaption => Get(nameof(Wallhaven_TagsCaption));
     public static string Wallhaven_TagsPlaceholder => Get(nameof(Wallhaven_TagsPlaceholder));
+    public static string Wallpapers_ApplyModeToAll => Get(nameof(Wallpapers_ApplyModeToAll));
     public static string Wallpapers_DailyAutoDesc => Get(nameof(Wallpapers_DailyAutoDesc));
     public static string Wallpapers_DisplayModeDesc => Get(nameof(Wallpapers_DisplayModeDesc));
     public static string Wallpapers_DisplayModeTitle => Get(nameof(Wallpapers_DisplayModeTitle));

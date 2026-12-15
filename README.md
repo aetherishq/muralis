@@ -17,7 +17,7 @@ Muralis lives in the notification area and gives every monitor its own wallpaper
 
 ## Features
 
-- **Per-screen configuration** — each monitor gets its own source (fixed image, slideshow, or web) and its own display mode (fill, fit, stretch, center, tile), or one unified setup for all screens (including span). The monitor selector mirrors your real desktop layout, with live thumbnails of the applied wallpapers.
+- **Per-screen configuration** — each monitor gets its own source (fixed image, slideshow, or web) and its own display mode (fit by default, fill, stretch, center, tile; "Apply to all screens" copies one screen's mode to the others), or one unified setup for all screens (including span). The monitor selector mirrors your real desktop layout, with live thumbnails of the applied wallpapers.
 - **Game-friendly** — wallpaper changes wait while a game, video or presentation is full screen (exclusive or borderless) and happen as soon as you leave it; images are composed off the UI thread and multi-screen changes are applied in one go. Can be turned off in Settings.
 - **Docking-aware** — plugging or unplugging a monitor, docking a laptop, changing resolution or waking from sleep is picked up live: wallpapers are recomposed for the new layout without restarting. A screen seen through another dock port keeps its settings; a brand-new one gets the Windows default wallpaper until you configure it.
 - **Slideshows** — from a local folder (shuffled or alphabetical, any interval) or from a random web source.
@@ -25,7 +25,7 @@ Muralis lives in the notification area and gives every monitor its own wallpaper
 - **Multiple instances** — add the same source several times with different settings (e.g. a `Wallhaven landscape` and a `Wallhaven portrait`), rename and duplicate them freely.
 - **Custom sources** — any JSON API that returns an image URL works without recompiling: request URL + JSON path (e.g. `images[0].url`) + optional API-key header.
 - **API keys** — stored once per provider in Settings, encrypted with Windows DPAPI (never in clear text on disk).
-- **Save what you see** — keep the currently displayed web wallpaper from the tray menu or from the monitor selector, with its original file name, into a folder of your choice.
+- **Save what you see** — keep the currently displayed web wallpaper from the tray menu or from the monitor selector, with its original file name, into a folder of your choice; click the notification, or the "Open folder" link in the settings window, to open that folder with the image selected.
 - **Bilingual** — English and French, switchable at runtime; system, dark or light theme; optional start with Windows.
 
 | Web sources | Settings |

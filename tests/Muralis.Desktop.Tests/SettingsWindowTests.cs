@@ -1,4 +1,6 @@
 using System.Net.Http;
+using Point = Avalonia.Point;
+using Thickness = Avalonia.Thickness;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -19,6 +21,9 @@ namespace Muralis.Desktop.Tests;
 public sealed class SettingsWindowTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "muralis-tests-" + Guid.NewGuid().ToString("N"));
+
+    /// <summary>Fichiers que la fenêtre a demandé de montrer dans le gestionnaire de fichiers.</summary>
+    private List<string> ShownInFolder { get; } = [];
 
     public SettingsWindowTests() => Directory.CreateDirectory(_dir);
 
@@ -96,7 +101,8 @@ public sealed class SettingsWindowTests : IDisposable
         var dialogs = new AvaloniaFileDialogs(() => null);
         var appSettings = new AppSettingsViewModel(config, secrets, new FakeAutostart(), dialogs, _ => { }, _ => { }, TimeProvider.System);
         var vm = new SettingsViewModel(config, desktop, wallpapers, slideshow, new ImageSaveService(config, slideshow, fetcher),
-            appSettings, new SourcesViewModel(config), dialogs, new AvaloniaThumbnailLoader(), supportsSpan: false);
+            appSettings, new SourcesViewModel(config), dialogs, new AvaloniaThumbnailLoader(),
+            file => ShownInFolder.Add(file), supportsSpan: false);
         var window = new SettingsWindow(vm, () => true);
         return (window, vm, config);
     }
@@ -167,6 +173,104 @@ public sealed class SettingsWindowTests : IDisposable
         vm.UnifiedMode = true;
         Snapshot(window, "wallpapers-unified");
         Assert.DoesNotContain(vm.UnifiedScreen!.AvailableModes, m => m.Value == DesktopWallpaperPosition.Span);
+        window.Close();
+    }
+
+    /// <summary>#81 : les états de repos sont des styles, pas des valeurs locales, sinon le
+    /// survol et la sélection ne peuvent pas les changer (le bouton « Enregistrer » restait
+    /// caché).</summary>
+    [AvaloniaFact]
+    public void Selector_HoverShowsTheSaveButton_AndSelectionThickensTheBorder()
+    {
+        var (window, vm, _) = NewWindow();
+        window.Show();
+        vm.Screens[0].CanSaveCurrent = true;
+        vm.SelectedScreen = vm.Screens[0];
+        Dispatcher.UIThread.RunJobs();
+
+        // Miniatures du sélecteur seulement (la page a d'autres listes).
+        var items = window.GetVisualDescendants().OfType<ListBoxItem>()
+            .Where(i => i.GetVisualDescendants().OfType<Border>().Any(b => b.Classes.Contains("rect")))
+            .ToList();
+        Assert.Equal(3, items.Count);
+        Panel Overlay(ListBoxItem item) => item.GetVisualDescendants().OfType<Panel>().Single(p => p.Classes.Contains("saveOverlay"));
+        Border Rect(ListBoxItem item) => item.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("rect"));
+
+        Assert.False(Overlay(items[0]).IsVisible);
+        Assert.Equal(new Thickness(2), Rect(items[0]).BorderThickness);
+        Assert.Equal(new Thickness(1), Rect(items[1]).BorderThickness);
+
+        var center = Avalonia.VisualExtensions.TranslatePoint(items[0], new Point(items[0].Bounds.Width / 2, items[0].Bounds.Height / 2), window)!.Value;
+        Avalonia.Headless.HeadlessWindowExtensions.MouseMove(window, center, Avalonia.Input.RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(Overlay(items[0]).IsVisible);
+        Assert.True(Overlay(items[0]).GetVisualDescendants().OfType<Button>().Single().IsEffectivelyVisible);
+        Snapshot(window, "wallpapers-hover-save");
+
+        // Écran sans image web : le survol ne montre pas de bouton.
+        center = Avalonia.VisualExtensions.TranslatePoint(items[1], new Point(items[1].Bounds.Width / 2, items[1].Bounds.Height / 2), window)!.Value;
+        Avalonia.Headless.HeadlessWindowExtensions.MouseMove(window, center, Avalonia.Input.RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(Overlay(items[0]).IsVisible);
+        Assert.False(Overlay(items[1]).GetVisualDescendants().OfType<Button>().Single().IsEffectivelyVisible);
+        window.Close();
+    }
+
+    /// <summary>#79 : après un enregistrement depuis une miniature, la barre d'état propose
+    /// d'ouvrir le dossier ; tout nouveau message retire le lien.</summary>
+    [AvaloniaFact]
+    public void StatusBar_OffersToOpenTheSavedFolder()
+    {
+        var (window, vm, _) = NewWindow();
+        window.Show();
+        var link = window.GetVisualDescendants().OfType<HyperlinkButton>()
+            .Single(b => (b.Content as string) == Muralis.Resources.Strings.Status_OpenSavedFolder);
+        Assert.False(link.IsEffectivelyVisible);
+
+        string saved = Path.Combine(_dir, "saved", "image.jpg");
+        vm.StatusMessage = "Image saved: image.jpg";
+        vm.SavedFile = saved;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(link.IsEffectivelyVisible);
+        Snapshot(window, "wallpapers-saved-link");
+
+        link.Command!.Execute(link.CommandParameter);
+        Assert.Equal([saved], ShownInFolder);
+
+        vm.StatusMessage = "Applied to 3 screen(s).";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(vm.SavedFile);
+        Assert.False(link.IsEffectivelyVisible);
+        window.Close();
+    }
+
+    /// <summary>« Appliquer à tous les écrans » recopie le mode d'affichage sans rien poser ;
+    /// le lien n'existe qu'en mode par écran. Un écran jamais configuré démarre en Fit.</summary>
+    [AvaloniaFact]
+    public void DisplayMode_ApplyToAllScreens_CopiesTheModeOnly()
+    {
+        var (window, vm, config) = NewWindow();
+        window.Height = 1100;
+        window.Show();
+        Assert.All(vm.Screens, s => Assert.Equal(DesktopWallpaperPosition.Fit, s.SelectedMode.Value));
+
+        vm.SelectedScreen = vm.Screens[1];
+        vm.Screens[1].SelectedMode = vm.Screens[1].AvailableModes.Single(m => m.Value == DesktopWallpaperPosition.Stretch);
+        Dispatcher.UIThread.RunJobs();
+        var link = window.GetVisualDescendants().OfType<HyperlinkButton>()
+            .Single(b => (b.Content as string) == Muralis.Resources.Strings.Wallpapers_ApplyModeToAll && b.IsEffectivelyVisible);
+        Snapshot(window, "wallpapers-mode-to-all");
+
+        link.Command!.Execute(link.CommandParameter);
+        Assert.All(vm.Screens, s => Assert.Equal(DesktopWallpaperPosition.Stretch, s.SelectedMode.Value));
+        Assert.Contains(vm.Screens[1].SelectedMode.Label, vm.StatusMessage);
+        Assert.Empty(config.Load().Screens); // rien d'enregistré avant « Appliquer »
+
+        vm.UnifiedMode = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(vm.CanApplyModeToAll);
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<HyperlinkButton>(),
+            b => (b.Content as string) == Muralis.Resources.Strings.Wallpapers_ApplyModeToAll && b.IsEffectivelyVisible);
         window.Close();
     }
 

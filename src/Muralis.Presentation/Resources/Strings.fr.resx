@@ -43,6 +43,7 @@
   <data name="Wallpapers_ShuffleDesc"><value>Choisir la prochaine image au hasard</value></data>
   <data name="Wallpapers_DisplayModeTitle"><value>Mode d'affichage</value></data>
   <data name="Wallpapers_DisplayModeDesc"><value>Ajustement de l'image aux dimensions de l'écran</value></data>
+  <data name="Wallpapers_ApplyModeToAll"><value>Appliquer à tous les écrans</value></data>
 
   <!-- Cibles / éditeur d'écran -->
   <data name="Screen_LabelFormat"><value>Écran {0}</value></data>
@@ -128,10 +129,12 @@
   <data name="FetchFailure_Other"><value>erreur inattendue</value></data>
   <data name="Status_AppliedUnifiedFormat"><value>Même fond appliqué à {0} écran(s).</value></data>
   <data name="Status_AppliedFormat"><value>Appliqué à {0} écran(s).</value></data>
+  <data name="Status_ModeCopiedFormat"><value>Mode d'affichage « {0} » défini sur tous les écrans. Cliquez sur Appliquer pour confirmer.</value></data>
   <data name="Status_FailedFormat"><value>Échec : {0}</value></data>
   <data name="Status_ImageSavedFormat"><value>Image enregistrée : {0}</value></data>
   <data name="Status_ImageAlreadySavedFormat"><value>Déjà enregistrée : {0}</value></data>
   <data name="Status_NothingToSave"><value>Aucune image web actuellement posée sur cet écran.</value></data>
+  <data name="Status_OpenSavedFolder"><value>Ouvrir le dossier</value></data>
   <data name="Status_UnsupportedDesktop"><value>Muralis ne prend pas encore en charge ce bureau (pris en charge : KDE Plasma 6).</value></data>
 
   <!-- Page Paramètres -->

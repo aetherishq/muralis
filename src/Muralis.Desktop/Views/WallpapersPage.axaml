@@ -157,9 +157,17 @@
             <ui:FASymbolIconSource Symbol="FullScreenMaximize" />
           </ui:FASettingsExpander.IconSource>
           <ui:FASettingsExpander.Footer>
-            <ComboBox AutomationProperties.Name="{x:Static res:Strings.Wallpapers_DisplayModeTitle}" MinWidth="160"
-                      ItemsSource="{Binding AvailableModes}"
-                      SelectedItem="{Binding SelectedMode}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <!-- Recopie ce mode sur les autres écrans (mode par écran seulement). -->
+              <HyperlinkButton VerticalAlignment="Center"
+                               Content="{x:Static res:Strings.Wallpapers_ApplyModeToAll}"
+                               IsVisible="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).CanApplyModeToAll}"
+                               Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ApplyModeToAllCommand}"
+                               CommandParameter="{Binding}" />
+              <ComboBox AutomationProperties.Name="{x:Static res:Strings.Wallpapers_DisplayModeTitle}" MinWidth="160"
+                        ItemsSource="{Binding AvailableModes}"
+                        SelectedItem="{Binding SelectedMode}" />
+            </StackPanel>
           </ui:FASettingsExpander.Footer>
         </ui:FASettingsExpander>
       </StackPanel>
@@ -216,6 +224,15 @@
               </ControlTheme>
             </ListBox.ItemContainerTheme>
             <ListBox.Styles>
+              <!-- Valeurs de repos portées par des styles, jamais par le contrôle : en Avalonia,
+                   une valeur locale l'emporte sur les styles de survol et de sélection (#81). -->
+              <Style Selector="Border.rect">
+                <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+              </Style>
+              <Style Selector="Panel.saveOverlay">
+                <Setter Property="IsVisible" Value="False" />
+              </Style>
               <Style Selector="ListBoxItem:pointerover Border.rect">
                 <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorSecondaryBrush}" />
               </Style>
@@ -241,8 +258,6 @@
                         Height="{Binding SelectorHeight}"
                         Margin="2"
                         Background="{DynamicResource ControlFillColorDefaultBrush}"
-                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                        BorderThickness="1"
                         CornerRadius="4"
                         ClipToBounds="True">
                   <Panel>
@@ -256,7 +271,7 @@
                     </Border>
                     <!-- Enregistrer le fond web affiché : au survol, seulement quand l'écran
                          a une image web posée. -->
-                    <Panel Classes="saveOverlay" IsVisible="False" Margin="4"
+                    <Panel Classes="saveOverlay" Margin="4"
                            HorizontalAlignment="Right" VerticalAlignment="Bottom">
                       <Button Padding="6,4"
                               ToolTip.Tip="{x:Static res:Strings.Screen_SaveTooltip}"
@@ -298,11 +313,21 @@
             BorderThickness="0,1,0,0"
             BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
       <Grid MaxWidth="1000" ColumnDefinitions="*,Auto">
-        <TextBlock Grid.Column="0"
-                   VerticalAlignment="Center"
-                   TextTrimming="CharacterEllipsis"
-                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                   Text="{Binding StatusMessage}" />
+        <!-- Grille alignée à gauche : le message se tronque si besoin, le lien le suit. -->
+        <Grid Grid.Column="0" HorizontalAlignment="Left" ColumnDefinitions="*,Auto">
+          <TextBlock Grid.Column="0"
+                     VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis"
+                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                     Text="{Binding StatusMessage}" />
+          <!-- Après « Enregistrer » depuis une miniature : ouvrir le dossier (#79). -->
+          <HyperlinkButton Grid.Column="1"
+                           Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           Content="{x:Static res:Strings.Status_OpenSavedFolder}"
+                           Command="{Binding OpenSavedFolderCommand}"
+                           IsVisible="{Binding CanOpenSavedFolder}" />
+        </Grid>
         <Button Grid.Column="1"
                 Classes="accent"
                 Content="{x:Static res:Strings.Common_Apply}"

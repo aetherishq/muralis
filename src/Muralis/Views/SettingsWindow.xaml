@@ -90,10 +90,21 @@
             BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
             Visibility="{Binding IsWallpapersPageActive, Converter={StaticResource BoolToVis}}">
             <Grid MaxWidth="1000">
-                <TextBlock
-                    VerticalAlignment="Center"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="{Binding StatusMessage}" />
+                <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding StatusMessage}" />
+                    <!-- Après « Enregistrer » depuis une miniature : ouvrir le dossier (#79). -->
+                    <TextBlock
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center"
+                        Visibility="{Binding CanOpenSavedFolder, Converter={StaticResource BoolToVis}}">
+                        <Hyperlink Command="{Binding OpenSavedFolderCommand}">
+                            <Run Text="{x:Static res:Strings.Status_OpenSavedFolder}" />
+                        </Hyperlink>
+                    </TextBlock>
+                </StackPanel>
                 <ui:Button
                     HorizontalAlignment="Right"
                     Appearance="Primary"

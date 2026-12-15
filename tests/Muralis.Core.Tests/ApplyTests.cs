@@ -98,6 +98,28 @@ public sealed class ApplyTests : IDisposable
         Assert.Empty(slideshow.CurrentWebImages());           // (rien posé, rien cassé)
     }
 
+    /// <summary>#79 : le chemin du fichier enregistré permet d'ouvrir son dossier au clic.</summary>
+    [Fact]
+    public async Task SaveCurrent_ReturnsTheSavedFilePath()
+    {
+        var (slideshow, wallpapers, _, config) = WebSlideshow(imageDelay: TimeSpan.Zero);
+        string saveDir = Path.Combine(_dir, "saved");
+        var configService = new ConfigService(_dir);
+        configService.Save(new AppConfig { SaveDirectory = saveDir });
+        var saver = new ImageSaveService(configService, slideshow,
+            new WebWallpaperFetcher(new HttpClient(), configService, Fakes.Secrets));
+        Assert.Equal((SaveOutcome.NothingToSave, null, null), saver.SaveCurrent("A"));
+
+        slideshow.Restart(config, [Monitor("A", 0)]);
+        await WaitUntil(() => wallpapers.Applied.Count == 1);
+
+        var (outcome, name, path) = saver.SaveCurrent("A");
+        Assert.Equal(SaveOutcome.Saved, outcome);
+        Assert.Equal(Path.Combine(saveDir, name!), path);
+        Assert.True(File.Exists(path));
+        Assert.Equal((SaveOutcome.AlreadySaved, name, path), saver.SaveCurrent("A"));
+    }
+
     private (SlideshowService, FakeWallpaperService, FakeServer, AppConfig) WebSlideshow(TimeSpan imageDelay)
     {
         var configService = new ConfigService(_dir);

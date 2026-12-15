@@ -34,12 +34,13 @@ public class ImageSaveService(ConfigService configService, SlideshowService slid
         configService.Load().SaveDirectory is { Length: > 0 } dir ? dir : DefaultDirectory;
 
     /// <summary>Enregistre le fond web courant de l'écran (<paramref name="deviceId"/> vide =
-    /// cible unifiée). Retourne l'issue et le nom de fichier concerné (null si rien à faire).</summary>
-    public (SaveOutcome Outcome, string? FileName) SaveCurrent(string deviceId)
+    /// cible unifiée). Retourne l'issue, le nom et le chemin complet du fichier concerné (null
+    /// si rien à faire).</summary>
+    public (SaveOutcome Outcome, string? FileName, string? FilePath) SaveCurrent(string deviceId)
     {
         string? current = slideshowService.CurrentWebImage(deviceId);
         if (current is null || !File.Exists(current))
-            return (SaveOutcome.NothingToSave, null);
+            return (SaveOutcome.NothingToSave, null, null);
 
         string directory = ResolveDirectory();
         Directory.CreateDirectory(directory);
@@ -47,10 +48,10 @@ public class ImageSaveService(ConfigService configService, SlideshowService slid
         string fileName = BuildFileName(current);
         string target = Path.Combine(directory, fileName);
         if (File.Exists(target))
-            return (SaveOutcome.AlreadySaved, fileName);
+            return (SaveOutcome.AlreadySaved, fileName, target);
 
         File.Copy(current, target);
-        return (SaveOutcome.Saved, fileName);
+        return (SaveOutcome.Saved, fileName, target);
     }
 
     private string BuildFileName(string cachePath) =>

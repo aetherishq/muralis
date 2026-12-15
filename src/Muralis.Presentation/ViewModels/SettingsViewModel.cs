@@ -23,6 +23,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     private readonly IFileDialogs _dialogs;
     private readonly IThumbnailLoader _thumbnails;
 
+    /// <summary>Montre un fichier dans le gestionnaire de fichiers de la plateforme.</summary>
+    private readonly Action<string> _showInFolder;
+
     private IReadOnlyList<MonitorInfo> _monitors = [];
 
     /// <summary>Faux quand le bureau ne sait pas étendre une image sur tous les écrans (KDE).</summary>
@@ -42,9 +45,11 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         SourcesViewModel sources,
         IFileDialogs dialogs,
         IThumbnailLoader thumbnails,
+        Action<string> showInFolder,
         bool supportsSpan = true)
     {
         _supportsSpan = supportsSpan;
+        _showInFolder = showInFolder;
         _dialogs = dialogs;
         _thumbnails = thumbnails;
         _configService = configService;
@@ -136,14 +141,30 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowUnified))]
     [NotifyPropertyChangedFor(nameof(ShowPerScreen))]
+    [NotifyPropertyChangedFor(nameof(CanApplyModeToAll))]
     private bool unifiedMode;
 
     public bool ShowUnified => UnifiedMode;
 
     public bool ShowPerScreen => !UnifiedMode;
 
+    /// <summary>Lien « Appliquer à tous les écrans » de la carte Mode d'affichage : utile
+    /// seulement en mode par écran, avec plusieurs écrans.</summary>
+    public bool CanApplyModeToAll => !UnifiedMode && Screens.Count > 1;
+
     [ObservableProperty]
     private string statusMessage = string.Empty;
+
+    /// <summary>Fichier que vient d'enregistrer le bouton d'une miniature : la barre d'état
+    /// propose alors d'ouvrir son dossier. Effacé dès que le message change.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanOpenSavedFolder))]
+    [NotifyCanExecuteChangedFor(nameof(OpenSavedFolderCommand))]
+    private string? savedFile;
+
+    public bool CanOpenSavedFolder => SavedFile is not null;
+
+    partial void OnStatusMessageChanged(string value) => SavedFile = null;
 
     /// <summary>Vrai quand la page Fonds d'écran est affichée : pilote la barre « Appliquer »
     /// de la fenêtre (alimenté par la page elle-même via IsVisibleChanged).</summary>
@@ -195,6 +216,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         }
 
         SelectedScreen = Screens.FirstOrDefault();
+        OnPropertyChanged(nameof(CanApplyModeToAll));
         UnifiedScreen = new ScreenSettingsViewModel(config.UnifiedConfig, Sources.EditorRandomOptions, Sources.EditorDailyOptions, _dialogs, _thumbnails, _supportsSpan);
     }
 
@@ -258,24 +280,36 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Enregistre l'image web affichée sur un écran (bouton au survol de sa
-    /// miniature) et rend compte dans la barre de statut.</summary>
+    /// miniature) et rend compte dans la barre d'état, avec le même message que le tray ;
+    /// un enregistrement réussi propose d'ouvrir le dossier (#79).</summary>
     [RelayCommand]
     private void SaveCurrent(ScreenSettingsViewModel screen)
     {
-        try
+        var result = SaveCurrentMenu.Save(_imageSaveService, screen.DeviceId);
+        StatusMessage = result.Message;
+        SavedFile = result.SavedFile; // après le message, qui l'efface
+    }
+
+    /// <summary>Recopie le mode d'affichage d'un écran sur tous les autres (action ponctuelle,
+    /// comme « Définir pour tous les moniteurs » de Windows). Rien n'est posé avant
+    /// « Appliquer ». Les éditeurs par écran n'offrent jamais span : tous ont donc le mode.</summary>
+    [RelayCommand]
+    private void ApplyModeToAll(ScreenSettingsViewModel source)
+    {
+        foreach (var screen in Screens)
         {
-            StatusMessage = _imageSaveService.SaveCurrent(screen.DeviceId) switch
-            {
-                (SaveOutcome.Saved, var name) => string.Format(Strings.Status_ImageSavedFormat, name),
-                (SaveOutcome.AlreadySaved, var name) => string.Format(Strings.Status_ImageAlreadySavedFormat, name),
-                _ => Strings.Status_NothingToSave,
-            };
+            if (screen != source && screen.AvailableModes.FirstOrDefault(m => m.Value == source.SelectedMode.Value) is { } mode)
+                screen.SelectedMode = mode;
         }
-        catch (Exception ex)
-        {
-            Log.Warn($"Save current wallpaper failed (screen '{screen.DeviceId}')", ex);
-            StatusMessage = string.Format(Strings.Status_FailedFormat, ex.Message);
-        }
+        StatusMessage = string.Format(Strings.Status_ModeCopiedFormat, source.SelectedMode.Label);
+    }
+
+    /// <summary>Ouvre le dossier d'enregistrement, fichier sélectionné.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenSavedFolder))]
+    private void OpenSavedFolder()
+    {
+        if (SavedFile is { } file)
+            _showInFolder(file);
     }
 
     /// <summary>Met à jour les miniatures « fond appliqué » du sélecteur (et l'état
