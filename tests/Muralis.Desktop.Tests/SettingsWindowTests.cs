@@ -1,4 +1,6 @@
 using System.Net.Http;
+using Point = Avalonia.Point;
+using Thickness = Avalonia.Thickness;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -167,6 +169,46 @@ public sealed class SettingsWindowTests : IDisposable
         vm.UnifiedMode = true;
         Snapshot(window, "wallpapers-unified");
         Assert.DoesNotContain(vm.UnifiedScreen!.AvailableModes, m => m.Value == DesktopWallpaperPosition.Span);
+        window.Close();
+    }
+
+    /// <summary>#81 : les états de repos sont des styles, pas des valeurs locales, sinon le
+    /// survol et la sélection ne peuvent pas les changer (le bouton « Enregistrer » restait
+    /// caché).</summary>
+    [AvaloniaFact]
+    public void Selector_HoverShowsTheSaveButton_AndSelectionThickensTheBorder()
+    {
+        var (window, vm, _) = NewWindow();
+        window.Show();
+        vm.Screens[0].CanSaveCurrent = true;
+        vm.SelectedScreen = vm.Screens[0];
+        Dispatcher.UIThread.RunJobs();
+
+        // Miniatures du sélecteur seulement (la page a d'autres listes).
+        var items = window.GetVisualDescendants().OfType<ListBoxItem>()
+            .Where(i => i.GetVisualDescendants().OfType<Border>().Any(b => b.Classes.Contains("rect")))
+            .ToList();
+        Assert.Equal(3, items.Count);
+        Panel Overlay(ListBoxItem item) => item.GetVisualDescendants().OfType<Panel>().Single(p => p.Classes.Contains("saveOverlay"));
+        Border Rect(ListBoxItem item) => item.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("rect"));
+
+        Assert.False(Overlay(items[0]).IsVisible);
+        Assert.Equal(new Thickness(2), Rect(items[0]).BorderThickness);
+        Assert.Equal(new Thickness(1), Rect(items[1]).BorderThickness);
+
+        var center = Avalonia.VisualExtensions.TranslatePoint(items[0], new Point(items[0].Bounds.Width / 2, items[0].Bounds.Height / 2), window)!.Value;
+        Avalonia.Headless.HeadlessWindowExtensions.MouseMove(window, center, Avalonia.Input.RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(Overlay(items[0]).IsVisible);
+        Assert.True(Overlay(items[0]).GetVisualDescendants().OfType<Button>().Single().IsEffectivelyVisible);
+        Snapshot(window, "wallpapers-hover-save");
+
+        // Écran sans image web : le survol ne montre pas de bouton.
+        center = Avalonia.VisualExtensions.TranslatePoint(items[1], new Point(items[1].Bounds.Width / 2, items[1].Bounds.Height / 2), window)!.Value;
+        Avalonia.Headless.HeadlessWindowExtensions.MouseMove(window, center, Avalonia.Input.RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(Overlay(items[0]).IsVisible);
+        Assert.False(Overlay(items[1]).GetVisualDescendants().OfType<Button>().Single().IsEffectivelyVisible);
         window.Close();
     }
 
