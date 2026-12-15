@@ -141,11 +141,16 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowUnified))]
     [NotifyPropertyChangedFor(nameof(ShowPerScreen))]
+    [NotifyPropertyChangedFor(nameof(CanApplyModeToAll))]
     private bool unifiedMode;
 
     public bool ShowUnified => UnifiedMode;
 
     public bool ShowPerScreen => !UnifiedMode;
+
+    /// <summary>Lien « Appliquer à tous les écrans » de la carte Mode d'affichage : utile
+    /// seulement en mode par écran, avec plusieurs écrans.</summary>
+    public bool CanApplyModeToAll => !UnifiedMode && Screens.Count > 1;
 
     [ObservableProperty]
     private string statusMessage = string.Empty;
@@ -211,6 +216,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         }
 
         SelectedScreen = Screens.FirstOrDefault();
+        OnPropertyChanged(nameof(CanApplyModeToAll));
         UnifiedScreen = new ScreenSettingsViewModel(config.UnifiedConfig, Sources.EditorRandomOptions, Sources.EditorDailyOptions, _dialogs, _thumbnails, _supportsSpan);
     }
 
@@ -282,6 +288,20 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         var result = SaveCurrentMenu.Save(_imageSaveService, screen.DeviceId);
         StatusMessage = result.Message;
         SavedFile = result.SavedFile; // après le message, qui l'efface
+    }
+
+    /// <summary>Recopie le mode d'affichage d'un écran sur tous les autres (action ponctuelle,
+    /// comme « Définir pour tous les moniteurs » de Windows). Rien n'est posé avant
+    /// « Appliquer ». Les éditeurs par écran n'offrent jamais span : tous ont donc le mode.</summary>
+    [RelayCommand]
+    private void ApplyModeToAll(ScreenSettingsViewModel source)
+    {
+        foreach (var screen in Screens)
+        {
+            if (screen != source && screen.AvailableModes.FirstOrDefault(m => m.Value == source.SelectedMode.Value) is { } mode)
+                screen.SelectedMode = mode;
+        }
+        StatusMessage = string.Format(Strings.Status_ModeCopiedFormat, source.SelectedMode.Label);
     }
 
     /// <summary>Ouvre le dossier d'enregistrement, fichier sélectionné.</summary>

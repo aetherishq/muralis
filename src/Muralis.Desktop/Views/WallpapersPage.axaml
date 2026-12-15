@@ -157,9 +157,17 @@
             <ui:FASymbolIconSource Symbol="FullScreenMaximize" />
           </ui:FASettingsExpander.IconSource>
           <ui:FASettingsExpander.Footer>
-            <ComboBox AutomationProperties.Name="{x:Static res:Strings.Wallpapers_DisplayModeTitle}" MinWidth="160"
-                      ItemsSource="{Binding AvailableModes}"
-                      SelectedItem="{Binding SelectedMode}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <!-- Recopie ce mode sur les autres écrans (mode par écran seulement). -->
+              <HyperlinkButton VerticalAlignment="Center"
+                               Content="{x:Static res:Strings.Wallpapers_ApplyModeToAll}"
+                               IsVisible="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).CanApplyModeToAll}"
+                               Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ApplyModeToAllCommand}"
+                               CommandParameter="{Binding}" />
+              <ComboBox AutomationProperties.Name="{x:Static res:Strings.Wallpapers_DisplayModeTitle}" MinWidth="160"
+                        ItemsSource="{Binding AvailableModes}"
+                        SelectedItem="{Binding SelectedMode}" />
+            </StackPanel>
           </ui:FASettingsExpander.Footer>
         </ui:FASettingsExpander>
       </StackPanel>

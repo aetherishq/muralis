@@ -138,6 +138,7 @@ La checkbox "Start when Windows starts" dans les settings doit lire son état de
 - **Journal** (`Log`, statique) : `%LocalAppData%\Muralis\logs\muralis.log`, initialisé en premier dans `App.OnStartup` avec les gestionnaires d'exceptions globaux. Tout échec de fetch/pose y est tracé.
 - **Plein écran** (#41) : `AppConfig.PauseDuringFullscreen` (vrai par défaut) + `FullscreenDetector` — les poses prévues attendent la sortie du plein écran (jeu, vidéo, présentation) ; les poses multi-écrans sont regroupées (`PoseBatcher`, `IDesktopBackend.ApplyPoses`).
 - **Dock/undock** (#42) : changements d'écrans pris à chaud (debounce 2 s dans `App`). `ScreenMatcher` reprend la config d'un écran vu par un autre port via son identifiant matériel EDID ; un écran réellement inconnu branché en cours de session reçoit le fond Windows par défaut.
+- **Mode d'affichage** : Fit par défaut pour un écran jamais configuré (`ScreenConfig.DisplayMode`). En mode par écran, le lien « Appliquer à tous les écrans » de la carte recopie le mode sur les autres écrans (action ponctuelle, pas d'état persisté), posé au prochain « Appliquer ».
 - **Intervalle de diaporama** : borné par `ScreenConfig.MinSlideshowInterval` (5 s) et `MaxSlideshowInterval` (24 j) — toute UI de saisie doit respecter ces bornes.
 
 ## Fichiers de pilotage (`.claude/`)

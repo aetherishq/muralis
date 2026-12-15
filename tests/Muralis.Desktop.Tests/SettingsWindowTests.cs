@@ -223,7 +223,8 @@ public sealed class SettingsWindowTests : IDisposable
     {
         var (window, vm, _) = NewWindow();
         window.Show();
-        var link = window.GetVisualDescendants().OfType<HyperlinkButton>().Single();
+        var link = window.GetVisualDescendants().OfType<HyperlinkButton>()
+            .Single(b => (b.Content as string) == Muralis.Resources.Strings.Status_OpenSavedFolder);
         Assert.False(link.IsEffectivelyVisible);
 
         string saved = Path.Combine(_dir, "saved", "image.jpg");
@@ -240,6 +241,36 @@ public sealed class SettingsWindowTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Assert.Null(vm.SavedFile);
         Assert.False(link.IsEffectivelyVisible);
+        window.Close();
+    }
+
+    /// <summary>« Appliquer à tous les écrans » recopie le mode d'affichage sans rien poser ;
+    /// le lien n'existe qu'en mode par écran. Un écran jamais configuré démarre en Fit.</summary>
+    [AvaloniaFact]
+    public void DisplayMode_ApplyToAllScreens_CopiesTheModeOnly()
+    {
+        var (window, vm, config) = NewWindow();
+        window.Height = 1100;
+        window.Show();
+        Assert.All(vm.Screens, s => Assert.Equal(DesktopWallpaperPosition.Fit, s.SelectedMode.Value));
+
+        vm.SelectedScreen = vm.Screens[1];
+        vm.Screens[1].SelectedMode = vm.Screens[1].AvailableModes.Single(m => m.Value == DesktopWallpaperPosition.Stretch);
+        Dispatcher.UIThread.RunJobs();
+        var link = window.GetVisualDescendants().OfType<HyperlinkButton>()
+            .Single(b => (b.Content as string) == Muralis.Resources.Strings.Wallpapers_ApplyModeToAll && b.IsEffectivelyVisible);
+        Snapshot(window, "wallpapers-mode-to-all");
+
+        link.Command!.Execute(link.CommandParameter);
+        Assert.All(vm.Screens, s => Assert.Equal(DesktopWallpaperPosition.Stretch, s.SelectedMode.Value));
+        Assert.Contains(vm.Screens[1].SelectedMode.Label, vm.StatusMessage);
+        Assert.Empty(config.Load().Screens); // rien d'enregistré avant « Appliquer »
+
+        vm.UnifiedMode = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(vm.CanApplyModeToAll);
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<HyperlinkButton>(),
+            b => (b.Content as string) == Muralis.Resources.Strings.Wallpapers_ApplyModeToAll && b.IsEffectivelyVisible);
         window.Close();
     }
 

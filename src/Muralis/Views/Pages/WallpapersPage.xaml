@@ -269,10 +269,23 @@
                                 Text="{x:Static res:Strings.Wallpapers_DisplayModeDesc}" />
                         </StackPanel>
                     </ui:CardControl.Header>
-                    <ComboBox
-                        MinWidth="160"
-                        ItemsSource="{Binding AvailableModes}"
-                        SelectedItem="{Binding SelectedMode}" />
+                    <StackPanel Orientation="Horizontal">
+                        <!-- Recopie ce mode sur les autres écrans (mode par écran seulement). -->
+                        <TextBlock
+                            Margin="0,0,12,0"
+                            VerticalAlignment="Center"
+                            Visibility="{Binding DataContext.CanApplyModeToAll, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource BoolToVis}}">
+                            <Hyperlink
+                                Command="{Binding DataContext.ApplyModeToAllCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                CommandParameter="{Binding}">
+                                <Run Text="{x:Static res:Strings.Wallpapers_ApplyModeToAll}" />
+                            </Hyperlink>
+                        </TextBlock>
+                        <ComboBox
+                            MinWidth="160"
+                            ItemsSource="{Binding AvailableModes}"
+                            SelectedItem="{Binding SelectedMode}" />
+                    </StackPanel>
                 </ui:CardControl>
             </StackPanel>
         </DataTemplate>
