@@ -38,5 +38,8 @@ public class ScreenConfig
     /// <summary>Diaporama : vrai = ordre aléatoire, faux = ordre alphabétique du dossier.</summary>
     public bool Shuffle { get; set; } = true;
 
-    public DesktopWallpaperPosition DisplayMode { get; set; } = DesktopWallpaperPosition.Fill;
+    /// <summary>Fit par défaut : l'image entière reste visible, quelle que soit l'orientation
+    /// de l'écran. Toujours écrit dans config.json : changer ce défaut n'affecte que les
+    /// écrans encore jamais configurés.</summary>
+    public DesktopWallpaperPosition DisplayMode { get; set; } = DesktopWallpaperPosition.Fit;
 }
