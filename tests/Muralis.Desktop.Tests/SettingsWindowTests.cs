@@ -314,4 +314,37 @@ public sealed class SettingsWindowTests : IDisposable
         hiding.Close();
         window.Close();
     }
+
+    [Theory]
+    [InlineData(WindowCloseReason.WindowClosing, false, true)]
+    [InlineData(WindowCloseReason.WindowClosing, true, false)]
+    [InlineData(WindowCloseReason.OSShutdown, false, false)]
+    [InlineData(WindowCloseReason.ApplicationShutdown, false, false)]
+    [InlineData(WindowCloseReason.OwnerWindowClosing, false, false)]
+    public void OnlyTheCloseButtonHidesTheWindow(WindowCloseReason reason, bool mayClose, bool hides) =>
+        Assert.Equal(hides, SettingsWindow.HidesInsteadOfClosing(reason, mayClose));
+
+    /// <summary>
+    /// Fenêtre ouverte puis masquée par le X : à la fin de session, Avalonia la ferme avec la
+    /// raison <see cref="WindowCloseReason.OSShutdown"/>. Si elle refusait, il annulerait le
+    /// logout (#83). Chemin interne d'Avalonia (<c>CloseCore</c>), appelé par réflexion.
+    /// </summary>
+    [AvaloniaFact]
+    public void SessionEnd_ClosesAHiddenWindow()
+    {
+        var (_, vm, _) = NewWindow();
+        var window = new SettingsWindow(vm, () => false);
+        bool closed = false;
+        window.Closed += (_, _) => closed = true;
+        window.Show();
+        window.Close();
+        Assert.False(window.IsVisible);
+        Assert.False(closed);
+
+        var closeCore = typeof(Window).GetMethod("CloseCore",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        closeCore.Invoke(window, [WindowCloseReason.OSShutdown, false, false]);
+
+        Assert.True(closed);
+    }
 }
