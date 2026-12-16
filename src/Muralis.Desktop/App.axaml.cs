@@ -20,7 +20,8 @@ namespace Muralis.Desktop;
 
 /// <summary>
 /// App Avalonia, tray-first comme l'app WPF : aucune fenêtre au démarrage, le process ne se
-/// termine que sur « Quitter » (ShutdownMode=OnExplicitShutdown, voir <see cref="Program"/>).
+/// termine que sur « Quitter » (ShutdownMode=OnExplicitShutdown, voir <see cref="Program"/>)
+/// ou à la fin de la session.
 /// Même graphe de services que l'app WPF, avec les implémentations Linux.
 /// </summary>
 public partial class App : Application
@@ -57,6 +58,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime lifetime)
         {
             _lifetime = lifetime;
+            lifetime.ShutdownRequested += OnShutdownRequested;
             Start(lifetime.Args ?? []);
         }
         base.OnFrameworkInitializationCompleted();
@@ -289,13 +291,29 @@ public partial class App : Application
     private void ExitApp()
     {
         Log.Info("Exiting (tray menu)");
+        StopServices();
+        _settingsWindow?.Close();
+        _settingsViewModel?.Dispose();
+        _lifetime?.Shutdown();
+    }
+
+    /// <summary>
+    /// Fin de session (logout, arrêt) relayée par le gestionnaire de session. Avalonia ferme
+    /// ensuite lui-même les fenêtres puis quitte : il suffit d'arrêter ce qui tourne. Seule source
+    /// de cet évènement : « Quitter » passe par <c>Shutdown()</c>, qui ne le lève pas.
+    /// </summary>
+    private void OnShutdownRequested(object? sender, ShutdownRequestedEventArgs e)
+    {
+        Log.Info("Exiting (session end)");
+        StopServices();
+    }
+
+    private void StopServices()
+    {
         _displayWatcher?.Dispose();
         _slideshowService?.Stop();
         DisposeTray();
         _closingForReal = true;
-        _settingsWindow?.Close();
-        _settingsViewModel?.Dispose();
-        _lifetime?.Shutdown();
     }
 
     private void DisposeTray()
